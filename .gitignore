@@ -1,0 +1,33 @@
+# Ambientes virtuais e pacotes instalados
+.venv/
+venv/
+env/
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Java / Maven
+target/
+*.class
+
+# Build
+build/
+dist/
+
+# Bancos locais (são recriados pelos scripts)
+*.sqlite3
+*.db
+
+# Segredos e logs
+.env
+*.log
+
+# Editor e sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

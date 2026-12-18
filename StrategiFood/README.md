@@ -1,0 +1,47 @@
+# StrategiFood
+
+Sistema de pedidos de um restaurante, feito para as atividades de Sistemas Distribuídos:
+
+- **Atividade 1:** API Gateway com JWT, HATEOAS e Swagger, na frente de duas APIs internas, mais um cliente web.
+- **Atividade 2:** serviço SOAP com WSDL, testado no SoapUI e consumido por um cliente em outra linguagem.
+
+A arquitetura e as decisões estão em [PLANEJAMENTO.md](PLANEJAMENTO.md).
+
+| Serviço | Tecnologia | Endereço |
+|---|---|---|
+| `gateway/` | Django + DRF | `http://<ip>:8000`, Swagger em `/api/docs/` |
+| `api-rest/` | Django + DRF | `http://127.0.0.1:8001` (só local) |
+| `api-soap/` | Django + Spyne | `http://127.0.0.1:8002` (só local) |
+| `database/` | SQLite | `strategifood.sqlite3`, compartilhado pelos três |
+
+## Requisitos
+
+- **Python 3.11.** O Spyne 2.14 não funciona no 3.12 ou mais novo.
+- Java 17, só para rodar o `cliente-soap/`.
+
+## Instalação
+
+macOS ou Linux:
+
+```bash
+cd StrategiFood
+python3.11 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+Windows:
+
+```bat
+cd StrategiFood
+py -3.11 -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+```
+
+## Subir os serviços
+
+```bash
+./scripts/subir-tudo.sh        # macOS ou Linux, Ctrl+C encerra os três
+scripts\subir-tudo.bat         # Windows, abre uma janela por serviço
+```
+
+Para conferir, abra `http://127.0.0.1:8000/api/docs/`.
