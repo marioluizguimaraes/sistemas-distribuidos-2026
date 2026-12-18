@@ -1,9 +1,12 @@
 /*
  * Cliente web do StrategiFood. Fala só com o API Gateway.
  *
+ * Qualquer usuário compra e vende: cadastra pratos em "Meus pratos", compra no
+ * cardápio e confirma as vendas recebidas em "Minhas vendas".
+ *
  * HATEOAS: o único endereço fixo aqui é a raiz "/api/". O menu é montado com os
- * _links da raiz e os botões de cada pedido com os _links daquele pedido, então
- * o que aparece na tela é sempre o que o gateway diz que pode ser feito.
+ * _links da raiz e os botões de cada venda e de cada prato com os _links deles,
+ * então o que aparece na tela é sempre o que o gateway diz que pode ser feito.
  */
 (() => {
   "use strict";
@@ -21,12 +24,14 @@
   let links = {};        // _links da raiz: definem o menu e as telas disponíveis
   let carrinho = {};     // prato_id -> { prato, quantidade }
 
-  // Rótulos das ações que podem vir nos _links de um pedido.
+  // Rótulos das ações que podem vir nos _links de uma venda ou de um prato.
   const ACOES = {
-    confirmar: { texto: "Confirmar pedido", estilo: "botao--primario" },
+    confirmar: { texto: "Confirmar venda", estilo: "botao--primario" },
     emitir_recibo: { texto: "Emitir recibo", estilo: "botao--primario" },
     cancelar: { texto: "Cancelar", estilo: "botao--perigo" },
     extrato: { texto: "Ver no extrato", estilo: "botao--secundario" },
+    pausar: { texto: "Pausar vendas", estilo: "botao--secundario" },
+    reativar: { texto: "Voltar a vender", estilo: "botao--primario" },
   };
 
   // ------------------------------------------------------------ utilidades
@@ -50,6 +55,7 @@
   const dinheiro = (valor) => moeda.format(Number(valor));
   const dataHora = (iso) => new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
   const data = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("pt-BR");
+  const etiqueta = (texto, tipo) => el("span", { class: `etiqueta etiqueta--${tipo || texto.toLowerCase()}` }, texto);
 
   let temporizadorAviso;
   function avisar(texto, tipo = "sucesso") {
@@ -66,6 +72,18 @@
 
   function carregando(texto = "Carregando...") {
     mostrar(el("p", { class: "vazio" }, texto));
+  }
+
+  /** Botões para as ações conhecidas que vieram nos _links. */
+  function botoesDeAcao(_links, executar) {
+    const acoes = Object.entries(_links).filter(([rel]) => ACOES[rel]);
+    if (!acoes.length) return null;
+    return el("div", { class: "acoes" },
+      acoes.map(([rel, link]) => el("button", {
+        class: `botao ${ACOES[rel].estilo}`,
+        title: `${link.method} ${link.href}`,
+        onclick: () => executar(rel, link),
+      }, ACOES[rel].texto)));
   }
 
   // ------------------------------------------------------------ chamadas ao gateway
@@ -128,6 +146,7 @@
     localStorage.removeItem(CHAVE_TOKEN);
     localStorage.removeItem(CHAVE_USUARIO);
     carrinho = {};
+    $aviso.hidden = true;
   }
 
   async function carregarRaiz() {
@@ -136,15 +155,18 @@
     desenharMenu();
   }
 
+  const MENU = [
+    ["pratos", "#/cardapio", "Cardápio"],
+    ["meus_pratos", "#/meus-pratos", "Meus pratos"],
+    ["pedidos", "#/compras", "Minhas compras"],
+    ["vendas", "#/vendas", "Minhas vendas"],
+    ["extrato", "#/extrato", "Extrato"],
+  ];
+
   function desenharMenu() {
     const logado = Boolean(links.pratos);
-    const itens = [
-      ["pratos", "#/cardapio", "Cardápio"],
-      ["pedidos", "#/pedidos", "Meus pedidos"],
-      ["extrato", "#/extrato", "Extrato"],
-    ];
     $menu.replaceChildren(
-      ...itens
+      ...MENU
         .filter(([rel]) => links[rel])
         .map(([, hash, texto]) => el("a", { href: hash, class: location.hash === hash ? "ativo" : "" }, texto)),
       links.docs ? el("a", { href: GATEWAY + links.docs.href, target: "_blank", rel: "noopener" }, "API (Swagger)") : null,
@@ -162,27 +184,39 @@
     await iniciar("#/login");
   }
 
-  // ------------------------------------------------------------ telas
+  // ------------------------------------------------------------ telas: entrar e criar conta
 
-  function telaLogin() {
+  function telaAcesso(modo) {
+    const cadastro = modo === "cadastro";
     const erro = el("p", { class: "erro", hidden: true });
-    const formulario = el("form", { class: "cartao login", onsubmit: entrar },
-      el("h1", {}, "Entrar"),
-      el("p", { class: "dica" }, "Usuários de teste: aluno ou professor, senha strategi123."),
-      el("label", {}, "Usuário", el("input", { name: "username", autocomplete: "username", required: true, autofocus: true })),
-      el("label", {}, "Senha", el("input", { name: "password", type: "password", autocomplete: "current-password", required: true })),
+    const formulario = el("form", { class: "cartao login", onsubmit: enviar },
+      el("h1", {}, cadastro ? "Criar conta" : "Entrar"),
+      el("p", { class: "dica" }, cadastro
+        ? "Com a conta você compra pratos de outras pessoas e vende os seus."
+        : "Usuários de teste: aluno ou professor, senha strategi123."),
+      el("label", {}, "Usuário", el("input", { name: "username", autocomplete: "username", required: true, autofocus: true, minlength: cadastro ? 3 : null })),
+      el("label", {}, "Senha", el("input", {
+        name: "password", type: "password", required: true,
+        autocomplete: cadastro ? "new-password" : "current-password", minlength: cadastro ? 6 : null,
+      })),
+      cadastro ? el("p", { class: "dica" }, "A senha precisa ter pelo menos 6 caracteres.") : null,
       erro,
-      el("button", { class: "botao botao--primario", type: "submit" }, "Entrar"),
+      el("button", { class: "botao botao--primario", type: "submit" }, cadastro ? "Criar conta" : "Entrar"),
+      links.cadastro
+        ? el("p", { class: "dica alternar" }, cadastro ? "Já tem conta? " : "Ainda não tem conta? ",
+            el("a", { href: cadastro ? "#/login" : "#/cadastro" }, cadastro ? "Entrar" : "Criar conta"))
+        : null,
     );
 
-    async function entrar(evento) {
+    async function enviar(evento) {
       evento.preventDefault();
       const campos = Object.fromEntries(new FormData(formulario));
       try {
-        const resposta = await seguir(links.login, campos);
+        const resposta = await seguir(cadastro ? links.cadastro : links.login, campos);
         localStorage.setItem(CHAVE_TOKEN, resposta.access);
         localStorage.setItem(CHAVE_USUARIO, resposta.usuario);
         links = resposta._links;
+        if (cadastro) avisar(`Conta ${resposta.usuario} criada.`);
         location.hash = "#/cardapio";
       } catch (e) {
         erro.textContent = e.message;
@@ -193,6 +227,8 @@
     mostrar(formulario);
   }
 
+  // ------------------------------------------------------------ tela: cardápio (comprar)
+
   async function telaCardapio() {
     carregando("Carregando cardápio...");
     const resposta = await seguir(links.pratos);
@@ -201,6 +237,7 @@
     function desenharCarrinho() {
       const itens = Object.values(carrinho);
       const total = itens.reduce((soma, i) => soma + i.quantidade * i.prato.preco, 0);
+      const vendedores = new Set(itens.map((i) => i.prato.vendedor));
       resumo.replaceChildren(
         el("h2", {}, "Seu pedido"),
         itens.length
@@ -208,7 +245,10 @@
               itens.map((i) => el("li", {}, `${i.quantidade}× ${i.prato.nome}`, el("span", {}, dinheiro(i.quantidade * i.prato.preco)))))
           : el("p", { class: "vazio" }, "Escolha os pratos no cardápio."),
         el("p", { class: "total" }, "Total dos itens", el("strong", {}, dinheiro(total))),
-        el("p", { class: "dica" }, "A taxa de serviço de 10% entra no recibo, na confirmação."),
+        el("p", { class: "dica" },
+          vendedores.size > 1
+            ? `O pedido vira ${vendedores.size} vendas, uma por vendedor. Cada vendedor confirma a sua.`
+            : "O vendedor confirma a venda. A taxa de serviço de 10% entra no recibo."),
         el("button", {
           class: "botao botao--primario",
           disabled: !itens.length || !resposta._links.criar_pedido,
@@ -228,10 +268,15 @@
 
     const grade = el("div", { class: "grade" });
     function desenharPratos() {
+      if (!resposta.pratos.length) {
+        grade.replaceChildren(el("p", { class: "vazio" }, "Ainda não há pratos de outras pessoas à venda."));
+        return;
+      }
       grade.replaceChildren(...resposta.pratos.map((prato) => {
         const quantidade = carrinho[prato.id]?.quantidade || 0;
         return el("article", { class: "cartao prato" },
           el("h3", {}, prato.nome),
+          el("p", { class: "vendedor" }, `por ${prato.vendedor}`),
           el("p", { class: "descricao" }, prato.descricao),
           el("div", { class: "prato__rodape" },
             el("strong", {}, dinheiro(prato.preco)),
@@ -250,8 +295,8 @@
       try {
         const pedido = await seguir(resposta._links.criar_pedido, { itens });
         carrinho = {};
-        avisar(`Pedido #${pedido.id} criado. Confirme para gerar o recibo.`);
-        location.hash = "#/pedidos";
+        avisar(`Pedido #${pedido.id} feito. Agora o vendedor confirma.`);
+        location.hash = "#/compras";
       } catch (e) {
         avisar(e.message, "erro");
       }
@@ -259,63 +304,144 @@
 
     desenharPratos();
     desenharCarrinho();
-    mostrar(el("h1", {}, "Cardápio"), el("div", { class: "cardapio" }, grade, resumo));
+    mostrar(el("h1", {}, "Cardápio"),
+      el("p", { class: "dica" }, "Pratos que outras pessoas estão vendendo. Os seus ficam em Meus pratos."),
+      el("div", { class: "cardapio" }, grade, resumo));
   }
 
-  async function telaPedidos() {
-    carregando("Carregando pedidos...");
-    const resposta = await seguir(links.pedidos);
+  // ------------------------------------------------------------ tela: meus pratos (vender)
 
-    if (!resposta.pedidos.length) {
-      mostrar(el("h1", {}, "Meus pedidos"),
-        el("p", { class: "vazio" }, "Você ainda não fez nenhum pedido. ", el("a", { href: "#/cardapio" }, "Ver o cardápio")));
-      return;
+  async function telaMeusPratos() {
+    carregando("Carregando seus pratos...");
+    const resposta = await seguir(links.meus_pratos);
+
+    const erro = el("p", { class: "erro", hidden: true });
+    const formulario = resposta._links.cadastrar_prato
+      ? el("form", { class: "cartao form-prato", onsubmit: cadastrar },
+          el("h2", {}, "Vender um prato"),
+          el("label", {}, "Nome", el("input", { name: "nome", required: true, maxlength: 100 })),
+          el("label", {}, "Descrição", el("input", { name: "descricao", maxlength: 200 })),
+          el("label", {}, "Preço (R$)", el("input", { name: "preco", type: "number", min: "0.01", step: "0.01", required: true })),
+          erro,
+          el("button", { class: "botao botao--primario", type: "submit" }, "Pôr à venda"),
+        )
+      : null;
+
+    async function cadastrar(evento) {
+      evento.preventDefault();
+      try {
+        const prato = await seguir(resposta._links.cadastrar_prato, Object.fromEntries(new FormData(formulario)));
+        avisar(`${prato.nome} está à venda.`);
+        await telaMeusPratos();
+      } catch (e) {
+        erro.textContent = e.message;
+        erro.hidden = false;
+      }
     }
-    mostrar(el("h1", {}, "Meus pedidos"), el("div", { class: "pedidos" }, resposta.pedidos.map(cartaoPedido)));
+
+    async function executar(prato, rel, link) {
+      try {
+        await seguir(link);
+        avisar(rel === "pausar" ? `${prato.nome} saiu do cardápio.` : `${prato.nome} voltou ao cardápio.`);
+      } catch (e) {
+        avisar(e.message, "erro");
+      }
+      await telaMeusPratos();
+    }
+
+    const lista = resposta.pratos.length
+      ? el("div", { class: "grade" }, resposta.pratos.map((prato) =>
+          el("article", { class: "cartao prato" },
+            el("header", { class: "pedido__topo" },
+              el("h3", {}, prato.nome),
+              prato.disponivel ? etiqueta("À VENDA", "confirmado") : etiqueta("PAUSADO", "cancelado")),
+            el("p", { class: "descricao" }, prato.descricao),
+            el("strong", {}, dinheiro(prato.preco)),
+            botoesDeAcao(prato._links, (rel, link) => executar(prato, rel, link)),
+          )))
+      : el("p", { class: "vazio" }, "Você ainda não vende nenhum prato.");
+
+    mostrar(el("h1", {}, "Meus pratos"),
+      el("div", { class: "meus-pratos" }, el("div", {}, lista), formulario));
   }
 
-  function cartaoPedido(pedido) {
-    const acoes = Object.entries(pedido._links).filter(([rel]) => ACOES[rel]);
+  // ------------------------------------------------------------ vendas (usadas em compras e em vendas)
 
+  function blocoVenda(venda, papel, aoMudar) {
     async function executar(rel, link) {
       if (rel === "extrato") {
         location.hash = "#/extrato";
         return;
       }
       try {
-        const atualizado = await seguir(link);
-        avisar(rel === "cancelar" ? `Pedido #${pedido.id} cancelado.` : `Recibo ${atualizado.recibo.numero} emitido.`);
+        const atualizada = await seguir(link);
+        avisar(rel === "cancelar" ? `Venda #${venda.id} cancelada.` : `Recibo ${atualizada.recibo.numero} emitido.`);
       } catch (e) {
         avisar(e.message, "erro");
       }
-      await telaPedidos();
+      await aoMudar();
     }
 
-    return el("article", { class: "cartao pedido" },
+    const recibo = venda.recibo;
+    return el("section", { class: "venda" },
       el("header", { class: "pedido__topo" },
-        el("h2", {}, `Pedido #${pedido.id}`),
-        el("span", { class: `etiqueta etiqueta--${pedido.status.toLowerCase()}` }, pedido.status),
-      ),
-      el("p", { class: "dica" }, `Feito em ${dataHora(pedido.criado_em)}`),
+        el("strong", {}, papel === "comprador" ? `Vendedor: ${venda.vendedor}` : `Comprador: ${venda.comprador}`),
+        etiqueta(venda.status)),
       el("ul", { class: "lista-itens" },
-        pedido.itens.map((i) => el("li", {}, `${i.quantidade}× ${i.prato}`, el("span", {}, dinheiro(i.quantidade * i.preco_unitario))))),
-      pedido.recibo
+        venda.itens.map((i) => el("li", {}, `${i.quantidade}× ${i.prato}`, el("span", {}, dinheiro(i.quantidade * i.preco_unitario))))),
+      recibo
         ? el("div", { class: "recibo" },
-            el("div", { class: "recibo__titulo" }, el("strong", {}, `Recibo ${pedido.recibo.numero}`), el("span", { class: "dica" }, `Emitido em ${dataHora(pedido.recibo.emitido_em)}`)),
-            el("p", {}, "Subtotal", el("span", {}, dinheiro(pedido.recibo.subtotal))),
-            el("p", {}, "Taxa de serviço (10%)", el("span", {}, dinheiro(pedido.recibo.taxa_servico))),
-            el("p", { class: "total" }, "Total", el("strong", {}, dinheiro(pedido.recibo.total))))
-        : el("p", { class: "total" }, "Total dos itens", el("strong", {}, dinheiro(pedido.total_itens))),
-      acoes.length
-        ? el("div", { class: "acoes" },
-            acoes.map(([rel, link]) => el("button", {
-              class: `botao ${ACOES[rel].estilo}`,
-              title: `${link.method} ${link.href}`,
-              onclick: () => executar(rel, link),
-            }, ACOES[rel].texto)))
-        : null,
+            el("div", { class: "recibo__titulo" }, el("strong", {}, `Recibo ${recibo.numero}`), el("span", { class: "dica" }, `Emitido em ${dataHora(recibo.emitido_em)}`)),
+            el("p", {}, "Subtotal", el("span", {}, dinheiro(recibo.subtotal))),
+            el("p", {}, "Taxa de serviço (10%)", el("span", {}, dinheiro(recibo.taxa_servico))),
+            el("p", { class: "total" }, "Total pago", el("strong", {}, dinheiro(recibo.total))),
+            papel === "vendedor" ? el("p", { class: "dica" }, "Você recebe o subtotal; a taxa fica com a plataforma.") : null)
+        : el("p", { class: "total" }, "Total dos itens", el("strong", {}, dinheiro(venda.total_itens))),
+      venda.status === "CRIADO" && papel === "comprador" ? el("p", { class: "dica" }, "Aguardando o vendedor confirmar.") : null,
+      botoesDeAcao(venda._links, executar),
     );
   }
+
+  async function telaCompras() {
+    carregando("Carregando suas compras...");
+    const resposta = await seguir(links.pedidos);
+    const titulo = el("h1", {}, "Minhas compras");
+
+    if (!resposta.pedidos.length) {
+      mostrar(titulo, el("p", { class: "vazio" }, "Você ainda não comprou nada. ", el("a", { href: "#/cardapio" }, "Ver o cardápio")));
+      return;
+    }
+    mostrar(titulo, el("div", { class: "pedidos" }, resposta.pedidos.map((pedido) =>
+      el("article", { class: "cartao pedido" },
+        el("header", { class: "pedido__topo" },
+          el("h2", {}, `Pedido #${pedido.id}`),
+          el("span", { class: "dica" }, dataHora(pedido.criado_em))),
+        pedido.vendas.length > 1 ? el("p", { class: "dica" }, `${pedido.vendas.length} vendedores, uma venda para cada.`) : null,
+        pedido.vendas.map((venda) => blocoVenda(venda, "comprador", telaCompras)),
+      ))));
+  }
+
+  async function telaVendas() {
+    carregando("Carregando suas vendas...");
+    const resposta = await seguir(links.vendas);
+    const titulo = el("h1", {}, "Minhas vendas");
+
+    if (!resposta.vendas.length) {
+      mostrar(titulo, el("p", { class: "vazio" }, "Ninguém comprou seus pratos ainda. ", el("a", { href: "#/meus-pratos" }, "Ver meus pratos")));
+      return;
+    }
+    mostrar(titulo,
+      el("p", { class: "dica" }, "Confirme a venda para emitir o recibo pelo serviço financeiro (SOAP)."),
+      el("div", { class: "pedidos" }, resposta.vendas.map((venda) =>
+        el("article", { class: "cartao pedido" },
+          el("header", { class: "pedido__topo" },
+            el("h2", {}, `Venda #${venda.id}`),
+            el("span", { class: "dica" }, `Pedido #${venda.pedido_id} · ${dataHora(venda.criado_em)}`)),
+          blocoVenda(venda, "vendedor", telaVendas),
+        ))));
+  }
+
+  // ------------------------------------------------------------ tela: extrato (SOAP)
 
   async function telaExtrato() {
     const hoje = new Date();
@@ -326,6 +452,7 @@
       el("button", { class: "botao botao--primario", type: "submit" }, "Consultar"),
     );
     const resultado = el("div");
+    const cartao = (rotulo, valor) => el("div", { class: "cartao" }, el("span", {}, rotulo), el("strong", {}, valor));
 
     async function consultar() {
       resultado.replaceChildren(el("p", { class: "vazio" }, "Consultando o serviço financeiro..."));
@@ -333,20 +460,21 @@
         const extrato = await seguir(links.extrato, undefined, Object.fromEntries(new FormData(formulario)));
         resultado.replaceChildren(
           el("div", { class: "resumo" },
-            el("div", { class: "cartao" }, el("span", {}, "Período"), el("strong", {}, `${data(extrato.data_inicio)} a ${data(extrato.data_fim)}`)),
-            el("div", { class: "cartao" }, el("span", {}, "Pedidos"), el("strong", {}, extrato.quantidade_pedidos)),
-            el("div", { class: "cartao" }, el("span", {}, "Total gasto"), el("strong", {}, dinheiro(extrato.total_gasto))),
+            cartao("Período", `${data(extrato.data_inicio)} a ${data(extrato.data_fim)}`),
+            cartao(`Gasto em ${extrato.quantidade_compras} compra(s)`, dinheiro(extrato.total_gasto)),
+            cartao(`Recebido em ${extrato.quantidade_vendas} venda(s)`, dinheiro(extrato.total_recebido)),
           ),
-          extrato.recibos.length
+          extrato.lancamentos.length
             ? el("table", { class: "tabela" },
-                el("thead", {}, el("tr", {}, [["Recibo"], ["Pedido"], ["Emitido em"], ["Subtotal", "num"], ["Taxa", "num"], ["Total", "num"]].map(([t, c]) => el("th", { class: c }, t)))),
-                el("tbody", {}, extrato.recibos.map((r) => el("tr", {},
-                  el("td", {}, r.numero),
-                  el("td", {}, `#${r.pedido_id}`),
-                  el("td", {}, dataHora(r.emitido_em)),
-                  el("td", { class: "num" }, dinheiro(r.subtotal)),
-                  el("td", { class: "num" }, dinheiro(r.taxa_servico)),
-                  el("td", { class: "num" }, dinheiro(r.total)),
+                el("thead", {}, el("tr", {}, [["Tipo"], ["Recibo"], ["Pedido"], ["Emitido em"], ["Subtotal", "num"], ["Taxa", "num"], ["Total", "num"]].map(([t, c]) => el("th", { class: c }, t)))),
+                el("tbody", {}, extrato.lancamentos.map((l) => el("tr", {},
+                  el("td", {}, etiqueta(l.tipo)),
+                  el("td", {}, l.numero),
+                  el("td", {}, `#${l.pedido_id}`),
+                  el("td", {}, dataHora(l.emitido_em)),
+                  el("td", { class: "num" }, dinheiro(l.subtotal)),
+                  el("td", { class: "num" }, dinheiro(l.taxa_servico)),
+                  el("td", { class: "num" }, dinheiro(l.total)),
                 ))))
             : el("p", { class: "vazio" }, "Nenhum recibo no período."),
         );
@@ -356,7 +484,7 @@
     }
 
     mostrar(el("h1", {}, "Extrato"),
-      el("p", { class: "dica" }, "Consulta feita pelo gateway no serviço SOAP (operação consultarExtrato)."),
+      el("p", { class: "dica" }, "Compras e vendas com recibo, consultadas pelo gateway no serviço SOAP (operação consultarExtrato). Nas vendas, você recebe o subtotal."),
       formulario, resultado);
     await consultar();
   }
@@ -365,21 +493,24 @@
 
   const TELAS = {
     "#/cardapio": { rel: "pratos", tela: telaCardapio },
-    "#/pedidos": { rel: "pedidos", tela: telaPedidos },
+    "#/meus-pratos": { rel: "meus_pratos", tela: telaMeusPratos },
+    "#/compras": { rel: "pedidos", tela: telaCompras },
+    "#/vendas": { rel: "vendas", tela: telaVendas },
     "#/extrato": { rel: "extrato", tela: telaExtrato },
   };
 
   async function rotear() {
     const logado = Boolean(links.pratos);
-    let rota = TELAS[location.hash];
+    const rota = TELAS[location.hash];
 
     if (!logado) {
-      if (location.hash !== "#/login") {
-        location.hash = "#/login"; // o hashchange chama rotear de novo
+      const acesso = location.hash === "#/cadastro" && links.cadastro ? "cadastro" : "login";
+      if (location.hash !== `#/${acesso}`) {
+        location.hash = `#/${acesso}`; // o hashchange chama rotear de novo
         return;
       }
       desenharMenu();
-      telaLogin();
+      telaAcesso(acesso);
       return;
     }
     if (!rota || !links[rota.rel]) {

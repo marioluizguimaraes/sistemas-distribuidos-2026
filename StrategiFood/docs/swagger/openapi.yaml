@@ -2,8 +2,8 @@ openapi: 3.0.3
 info:
   title: StrategiFood API Gateway
   version: 1.0.0
-  description: 'Ponto único de acesso ao StrategiFood: cardápio, pedidos, recibo e
-    extrato.'
+  description: 'Ponto único de acesso ao StrategiFood, onde qualquer usuário compra
+    e vende pratos: cadastro, pratos, pedidos, vendas, recibo e extrato.'
 paths:
   /api/:
     get:
@@ -18,6 +18,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/RaizSaida'
           description: ''
+  /api/auth/cadastro/:
+    post:
+      operationId: auth_cadastro_create
+      summary: 'Criar conta: já devolve o token, sem precisar fazer login'
+      tags:
+      - Autenticação
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CadastroEntradaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CadastroEntradaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CadastroEntradaRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginSaida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Usuário já existe ou dados inválidos.
   /api/auth/login/:
     post:
       operationId: auth_login_create
@@ -52,7 +83,7 @@ paths:
   /api/extrato/:
     get:
       operationId: extrato_retrieve
-      summary: Extrato de gastos no período (api-soap consultarExtrato)
+      summary: Extrato de compras e vendas no período (api-soap consultarExtrato)
       parameters:
       - in: query
         name: fim
@@ -95,12 +126,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErroSaida'
           description: Serviço interno fora do ar.
+  /api/meus-pratos/:
+    get:
+      operationId: meus_pratos_retrieve
+      summary: Meus pratos à venda e pausados (api-rest)
+      tags:
+      - Pratos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaMeusPratosSaida'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Token ausente, inválido ou expirado.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Serviço interno fora do ar.
   /api/pedidos/:
     get:
       operationId: pedidos_listar
-      summary: Meus pedidos (api-rest)
+      summary: Meus pedidos, como comprador (api-rest)
       tags:
-      - Pedidos
+      - Compras
       security:
       - jwtAuth: []
       responses:
@@ -124,9 +182,11 @@ paths:
           description: Serviço interno fora do ar.
     post:
       operationId: pedidos_create
-      summary: Fazer pedido (api-rest)
+      description: O pedido é dividido em uma venda por vendedor. Cada vendedor confirma
+        a sua.
+      summary: Fazer pedido, com pratos de um ou mais vendedores (api-rest)
       tags:
-      - Pedidos
+      - Compras
       requestBody:
         content:
           application/json:
@@ -153,7 +213,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErroSaida'
-          description: Itens inválidos.
+          description: Itens inválidos ou prato próprio.
         '401':
           content:
             application/json:
@@ -169,7 +229,7 @@ paths:
   /api/pedidos/{id}/:
     get:
       operationId: pedidos_detalhe
-      summary: Detalhe do pedido, com recibo se houver (api-rest)
+      summary: Detalhe do pedido e das suas vendas (api-rest)
       parameters:
       - in: path
         name: id
@@ -177,7 +237,7 @@ paths:
           type: integer
         required: true
       tags:
-      - Pedidos
+      - Compras
       security:
       - jwtAuth: []
       responses:
@@ -192,100 +252,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErroSaida'
-          description: Pedido não encontrado.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErroSaida'
-          description: Token ausente, inválido ou expirado.
-        '503':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErroSaida'
-          description: Serviço interno fora do ar.
-  /api/pedidos/{id}/cancelar/:
-    post:
-      operationId: pedidos_cancelar_create
-      summary: Cancelar pedido (api-rest)
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - Pedidos
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PedidoSaida'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErroSaida'
-          description: Pedido não encontrado.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErroSaida'
-          description: Pedido já confirmado ou cancelado.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErroSaida'
-          description: Token ausente, inválido ou expirado.
-        '503':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErroSaida'
-          description: Serviço interno fora do ar.
-  /api/pedidos/{id}/confirmar/:
-    post:
-      operationId: pedidos_confirmar_create
-      description: Marca o pedido como CONFIRMADO na api-rest e chama a operação SOAP
-        emitirRecibo. Se o serviço financeiro estiver fora do ar, o pedido fica confirmado
-        sem recibo e o link 'emitir_recibo' permite tentar de novo.
-      summary: Confirmar pedido e emitir o recibo (api-rest + api-soap emitirRecibo)
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - Pedidos
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PedidoSaida'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErroSaida'
-          description: Pedido não encontrado.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErroSaida'
-          description: Pedido cancelado ou recibo já emitido.
+          description: Não existe ou não é do usuário.
         '401':
           content:
             application/json:
@@ -301,9 +268,9 @@ paths:
   /api/pratos/:
     get:
       operationId: pratos_retrieve
-      summary: Cardápio (api-rest)
+      summary: 'Cardápio: pratos à venda de outros usuários (api-rest)'
       tags:
-      - Cardápio
+      - Pratos
       security:
       - jwtAuth: []
       responses:
@@ -325,8 +292,312 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErroSaida'
           description: Serviço interno fora do ar.
+    post:
+      operationId: pratos_create
+      summary: Cadastrar um prato para vender (api-rest)
+      tags:
+      - Pratos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PratoEntradaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PratoEntradaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PratoEntradaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeuPratoSaida'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Dados inválidos.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Token ausente, inválido ou expirado.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Serviço interno fora do ar.
+  /api/pratos/{id}/pausar/:
+    post:
+      operationId: pratos_pausar_create
+      summary: Pausar a venda de um prato meu (api-rest)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Pratos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeuPratoSaida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Não existe ou não é do usuário.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Token ausente, inválido ou expirado.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Serviço interno fora do ar.
+  /api/pratos/{id}/reativar/:
+    post:
+      operationId: pratos_reativar_create
+      summary: Voltar a vender um prato meu (api-rest)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Pratos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeuPratoSaida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Não existe ou não é do usuário.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Token ausente, inválido ou expirado.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Serviço interno fora do ar.
+  /api/vendas/:
+    get:
+      operationId: vendas_listar
+      summary: Minhas vendas, como vendedor (api-rest)
+      tags:
+      - Vendas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListaVendasSaida'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Token ausente, inválido ou expirado.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Serviço interno fora do ar.
+  /api/vendas/{id}/:
+    get:
+      operationId: vendas_detalhe
+      summary: Detalhe da venda, para o comprador ou o vendedor (api-rest)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Vendas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendaSaida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Não existe ou não é do usuário.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Token ausente, inválido ou expirado.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Serviço interno fora do ar.
+  /api/vendas/{id}/cancelar/:
+    post:
+      operationId: vendas_cancelar_create
+      summary: Comprador ou vendedor cancela a venda (api-rest)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Vendas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendaSaida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Não existe ou não é do usuário.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Venda já confirmada ou cancelada.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Token ausente, inválido ou expirado.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Serviço interno fora do ar.
+  /api/vendas/{id}/confirmar/:
+    post:
+      operationId: vendas_confirmar_create
+      description: Marca a venda como CONFIRMADO na api-rest e chama a operação SOAP
+        emitirRecibo. Se o serviço financeiro estiver fora do ar, a venda fica confirmada
+        sem recibo e o link 'emitir_recibo' permite tentar de novo.
+      summary: Vendedor confirma a venda e o recibo é emitido (api-rest + api-soap
+        emitirRecibo)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Vendas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendaSaida'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Só o vendedor confirma.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Não existe ou não é do usuário.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Venda cancelada ou recibo já emitido.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Token ausente, inválido ou expirado.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroSaida'
+          description: Serviço interno fora do ar.
 components:
   schemas:
+    CadastroEntradaRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 3
+          description: Letras, números e @ . + - _
+          pattern: ^[\w.@+-]+$
+          maxLength: 30
+        password:
+          type: string
+          writeOnly: true
+          minLength: 6
+      required:
+      - password
+      - username
     ErroSaida:
       type: object
       properties:
@@ -354,7 +625,9 @@ components:
         data_fim:
           type: string
           format: date
-        quantidade_pedidos:
+        quantidade_compras:
+          type: integer
+        quantidade_vendas:
           type: integer
         total_gasto:
           type: number
@@ -363,17 +636,28 @@ components:
           minimum: -100000000
           exclusiveMaximum: true
           exclusiveMinimum: true
-        recibos:
+          description: Soma do total (subtotal + taxa) das compras.
+        total_recebido:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          description: Soma do subtotal das vendas; a taxa fica com a plataforma.
+        lancamentos:
           type: array
           items:
-            $ref: '#/components/schemas/ReciboExtratoSaida'
+            $ref: '#/components/schemas/LancamentoSaida'
       required:
       - _links
       - data_fim
       - data_inicio
-      - quantidade_pedidos
-      - recibos
+      - lancamentos
+      - quantidade_compras
+      - quantidade_vendas
       - total_gasto
+      - total_recebido
     ItemEntradaRequest:
       type: object
       properties:
@@ -398,8 +682,8 @@ components:
         preco_unitario:
           type: number
           format: double
-          maximum: 1000000
-          minimum: -1000000
+          maximum: 100000000
+          minimum: -100000000
           exclusiveMaximum: true
           exclusiveMinimum: true
       required:
@@ -407,167 +691,7 @@ components:
       - prato_id
       - preco_unitario
       - quantidade
-    LinkSaida:
-      type: object
-      properties:
-        href:
-          type: string
-        method:
-          type: string
-      required:
-      - href
-      - method
-    ListaPedidosSaida:
-      type: object
-      properties:
-        _links:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/LinkSaida'
-          title: ' links'
-          description: Ações disponíveis a partir deste recurso.
-        pedidos:
-          type: array
-          items:
-            $ref: '#/components/schemas/PedidoSaida'
-      required:
-      - _links
-      - pedidos
-    ListaPratosSaida:
-      type: object
-      properties:
-        _links:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/LinkSaida'
-          title: ' links'
-          description: Ações disponíveis a partir deste recurso.
-        pratos:
-          type: array
-          items:
-            $ref: '#/components/schemas/PratoSaida'
-      required:
-      - _links
-      - pratos
-    LoginRequest:
-      type: object
-      description: Valida usuário e senha e devolve só o token de acesso (2 horas,
-        sem refresh).
-      properties:
-        username:
-          type: string
-          writeOnly: true
-          minLength: 1
-        password:
-          type: string
-          writeOnly: true
-          minLength: 1
-      required:
-      - password
-      - username
-    LoginSaida:
-      type: object
-      properties:
-        _links:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/LinkSaida'
-          title: ' links'
-          description: Ações disponíveis a partir deste recurso.
-        access:
-          type: string
-          description: 'Envie como ''Authorization: Bearer <access>''.'
-        usuario:
-          type: string
-      required:
-      - _links
-      - access
-      - usuario
-    PedidoEntradaRequest:
-      type: object
-      properties:
-        itens:
-          type: array
-          items:
-            $ref: '#/components/schemas/ItemEntradaRequest'
-      required:
-      - itens
-    PedidoSaida:
-      type: object
-      properties:
-        _links:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/LinkSaida'
-          title: ' links'
-          description: Ações disponíveis a partir deste recurso.
-        id:
-          type: integer
-        status:
-          $ref: '#/components/schemas/StatusEnum'
-        criado_em:
-          type: string
-          format: date-time
-        itens:
-          type: array
-          items:
-            $ref: '#/components/schemas/ItemSaida'
-        total_itens:
-          type: number
-          format: double
-          maximum: 100000000
-          minimum: -100000000
-          exclusiveMaximum: true
-          exclusiveMinimum: true
-        recibo:
-          allOf:
-          - $ref: '#/components/schemas/ReciboSaida'
-          nullable: true
-          description: Preenchido quando o pedido é confirmado.
-      required:
-      - _links
-      - criado_em
-      - id
-      - itens
-      - recibo
-      - status
-      - total_itens
-    PratoSaida:
-      type: object
-      properties:
-        id:
-          type: integer
-        nome:
-          type: string
-        descricao:
-          type: string
-        preco:
-          type: number
-          format: double
-          maximum: 1000000
-          minimum: -1000000
-          exclusiveMaximum: true
-          exclusiveMinimum: true
-      required:
-      - descricao
-      - id
-      - nome
-      - preco
-    RaizSaida:
-      type: object
-      properties:
-        _links:
-          type: object
-          additionalProperties:
-            $ref: '#/components/schemas/LinkSaida'
-          title: ' links'
-          description: Ações disponíveis a partir deste recurso.
-        mensagem:
-          type: string
-      required:
-      - _links
-      - mensagem
-    ReciboExtratoSaida:
+    LancamentoSaida:
       type: object
       properties:
         numero:
@@ -602,7 +726,11 @@ components:
             $ref: '#/components/schemas/LinkSaida'
           title: ' links'
           description: Ações disponíveis a partir deste recurso.
+        tipo:
+          $ref: '#/components/schemas/TipoEnum'
         pedido_id:
+          type: integer
+        venda_id:
           type: integer
       required:
       - _links
@@ -611,7 +739,246 @@ components:
       - pedido_id
       - subtotal
       - taxa_servico
+      - tipo
       - total
+      - venda_id
+    LinkSaida:
+      type: object
+      properties:
+        href:
+          type: string
+        method:
+          type: string
+      required:
+      - href
+      - method
+    ListaMeusPratosSaida:
+      type: object
+      properties:
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LinkSaida'
+          title: ' links'
+          description: Ações disponíveis a partir deste recurso.
+        pratos:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeuPratoSaida'
+      required:
+      - _links
+      - pratos
+    ListaPedidosSaida:
+      type: object
+      properties:
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LinkSaida'
+          title: ' links'
+          description: Ações disponíveis a partir deste recurso.
+        pedidos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PedidoSaida'
+      required:
+      - _links
+      - pedidos
+    ListaPratosSaida:
+      type: object
+      properties:
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LinkSaida'
+          title: ' links'
+          description: Ações disponíveis a partir deste recurso.
+        pratos:
+          type: array
+          items:
+            $ref: '#/components/schemas/PratoSaida'
+      required:
+      - _links
+      - pratos
+    ListaVendasSaida:
+      type: object
+      properties:
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LinkSaida'
+          title: ' links'
+          description: Ações disponíveis a partir deste recurso.
+        vendas:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendaSaida'
+      required:
+      - _links
+      - vendas
+    LoginRequest:
+      type: object
+      description: Valida usuário e senha e devolve o token de acesso.
+      properties:
+        username:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
+      - username
+    LoginSaida:
+      type: object
+      properties:
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LinkSaida'
+          title: ' links'
+          description: Ações disponíveis a partir deste recurso.
+        access:
+          type: string
+          description: 'Envie como ''Authorization: Bearer <access>''.'
+        usuario:
+          type: string
+      required:
+      - _links
+      - access
+      - usuario
+    MeuPratoSaida:
+      type: object
+      properties:
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LinkSaida'
+          title: ' links'
+          description: Ações disponíveis a partir deste recurso.
+        id:
+          type: integer
+        nome:
+          type: string
+        descricao:
+          type: string
+        preco:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        disponivel:
+          type: boolean
+          description: 'false: pausado, não aparece no cardápio.'
+      required:
+      - _links
+      - descricao
+      - disponivel
+      - id
+      - nome
+      - preco
+    PedidoEntradaRequest:
+      type: object
+      properties:
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemEntradaRequest'
+      required:
+      - itens
+    PedidoSaida:
+      type: object
+      properties:
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LinkSaida'
+          title: ' links'
+          description: Ações disponíveis a partir deste recurso.
+        id:
+          type: integer
+        criado_em:
+          type: string
+          format: date-time
+        total_itens:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        vendas:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendaSaida'
+          description: Uma venda por vendedor dos pratos do pedido.
+      required:
+      - _links
+      - criado_em
+      - id
+      - total_itens
+      - vendas
+    PratoEntradaRequest:
+      type: object
+      properties:
+        nome:
+          type: string
+          minLength: 1
+          maxLength: 100
+        descricao:
+          type: string
+          default: ''
+        preco:
+          type: number
+          format: double
+          maximum: 1000000
+          minimum: 0.01
+          exclusiveMaximum: true
+      required:
+      - nome
+      - preco
+    PratoSaida:
+      type: object
+      properties:
+        id:
+          type: integer
+        nome:
+          type: string
+        descricao:
+          type: string
+        preco:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        vendedor:
+          type: string
+      required:
+      - descricao
+      - id
+      - nome
+      - preco
+      - vendedor
+    RaizSaida:
+      type: object
+      properties:
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LinkSaida'
+          title: ' links'
+          description: Ações disponíveis a partir deste recurso.
+        mensagem:
+          type: string
+      required:
+      - _links
+      - mensagem
     ReciboSaida:
       type: object
       properties:
@@ -657,6 +1024,63 @@ components:
         * `CRIADO` - CRIADO
         * `CONFIRMADO` - CONFIRMADO
         * `CANCELADO` - CANCELADO
+    TipoEnum:
+      enum:
+      - COMPRA
+      - VENDA
+      type: string
+      description: |-
+        * `COMPRA` - COMPRA
+        * `VENDA` - VENDA
+    VendaSaida:
+      type: object
+      properties:
+        _links:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/LinkSaida'
+          title: ' links'
+          description: Ações disponíveis a partir deste recurso.
+        id:
+          type: integer
+        pedido_id:
+          type: integer
+        comprador:
+          type: string
+        vendedor:
+          type: string
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        criado_em:
+          type: string
+          format: date-time
+        itens:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemSaida'
+        total_itens:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        recibo:
+          allOf:
+          - $ref: '#/components/schemas/ReciboSaida'
+          nullable: true
+          description: Preenchido quando o vendedor confirma a venda.
+      required:
+      - _links
+      - comprador
+      - criado_em
+      - id
+      - itens
+      - pedido_id
+      - recibo
+      - status
+      - total_itens
+      - vendedor
   securitySchemes:
     jwtAuth:
       type: http
@@ -665,8 +1089,12 @@ components:
 tags:
 - name: Início
 - name: Autenticação
-  description: Faça login e use o botão Authorize com o token.
-- name: Cardápio
-- name: Pedidos
+  description: Crie uma conta ou faça login e use o botão Authorize com o token.
+- name: Pratos
+  description: Qualquer usuário cadastra pratos para vender.
+- name: Compras
+  description: Pedidos do comprador. Cada pedido vira uma venda por vendedor.
+- name: Vendas
+  description: O vendedor confirma a venda e o recibo é emitido pelo serviço SOAP.
 - name: Financeiro
   description: Repassado ao serviço SOAP (api-soap).

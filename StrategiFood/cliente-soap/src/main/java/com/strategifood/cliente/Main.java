@@ -3,6 +3,7 @@ package com.strategifood.cliente;
 import com.strategifood.financeiro.Extrato;
 import com.strategifood.financeiro.FinanceiroService;
 import com.strategifood.financeiro.FinanceiroService_Service;
+import com.strategifood.financeiro.Lancamento;
 import com.strategifood.financeiro.Recibo;
 import jakarta.xml.ws.soap.SOAPFaultException;
 
@@ -14,10 +15,10 @@ import java.time.LocalDate;
 /**
  * Roteiro de demonstração: um cliente Java consumindo o serviço SOAP financeiro,
  * que é implementado em Python (Django + Spyne). As classes FinanceiroService,
- * Recibo e Extrato foram geradas pelo wsimport a partir do WSDL.
+ * Recibo, Extrato e Lancamento foram geradas pelo wsimport a partir do WSDL.
  *
  * Uso: mvn -q compile exec:java                      (sem emitir recibo)
- *      mvn -q compile exec:java -Dexec.args="5"      (emite o recibo do pedido confirmado 5)
+ *      mvn -q compile exec:java -Dexec.args="5"      (emite o recibo da venda confirmada 5)
  */
 public class Main {
 
@@ -33,13 +34,13 @@ public class Main {
         if (args.length > 0) {
             chamar(() -> mostrar(servico.emitirRecibo(new BigInteger(args[0]))));
         } else {
-            System.out.println("   (pulado: informe um pedido CONFIRMADO, ex.: -Dexec.args=\"5\")");
+            System.out.println("   (pulado: informe uma venda CONFIRMADO, ex.: -Dexec.args=\"5\")");
         }
 
         titulo("2. consultarExtrato (válido): usuário 1, mês atual");
         chamar(() -> mostrar(servico.consultarExtrato(USUARIO_ALUNO, data(hoje.withDayOfMonth(1)), data(hoje))));
 
-        titulo("3. emitirRecibo (inválido): pedido inexistente");
+        titulo("3. emitirRecibo (inválido): venda inexistente");
         chamar(() -> mostrar(servico.emitirRecibo(BigInteger.valueOf(999_999))));
 
         titulo("4. consultarExtrato (inválido): dataInicio depois de dataFim");
@@ -58,16 +59,18 @@ public class Main {
     }
 
     private static void mostrar(Recibo r) {
-        System.out.printf("   Recibo %s do pedido %s, emitido em %s%n", r.getNumero(), r.getPedidoId(), r.getEmitidoEm());
+        System.out.printf("   Recibo %s da venda %s (pedido %s), emitido em %s%n",
+                r.getNumero(), r.getVendaId(), r.getPedidoId(), r.getEmitidoEm());
         System.out.printf("   subtotal R$ %s + taxa de serviço R$ %s = total R$ %s%n",
                 r.getSubtotal(), r.getTaxaServico(), r.getTotal());
     }
 
     private static void mostrar(Extrato e) {
-        System.out.printf("   Usuário %s, de %s a %s: %s pedido(s), total gasto R$ %s%n",
-                e.getUsuarioId(), e.getDataInicio(), e.getDataFim(), e.getQuantidadePedidos(), e.getTotalGasto());
-        for (Recibo r : e.getRecibos().getRecibo()) {
-            System.out.printf("     - %s  pedido %s  R$ %s%n", r.getNumero(), r.getPedidoId(), r.getTotal());
+        System.out.printf("   Usuário %s, de %s a %s%n", e.getUsuarioId(), e.getDataInicio(), e.getDataFim());
+        System.out.printf("   %s compra(s), total gasto R$ %s | %s venda(s), total recebido R$ %s%n",
+                e.getQuantidadeCompras(), e.getTotalGasto(), e.getQuantidadeVendas(), e.getTotalRecebido());
+        for (Lancamento l : e.getLancamentos().getLancamento()) {
+            System.out.printf("     - %-6s %s  venda %s  total R$ %s%n", l.getTipo(), l.getNumero(), l.getVendaId(), l.getTotal());
         }
     }
 

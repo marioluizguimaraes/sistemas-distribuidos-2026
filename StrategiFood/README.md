@@ -1,6 +1,6 @@
 # StrategiFood
 
-Sistema de pedidos de um restaurante, feito para as atividades de Sistemas Distribuídos:
+Marketplace de comida caseira, onde qualquer usuário compra e vende pratos, feito para as atividades de Sistemas Distribuídos:
 
 - **Atividade 1:** API Gateway com JWT, HATEOAS e Swagger, na frente de duas APIs internas, mais um cliente web.
 - **Atividade 2:** serviço SOAP com WSDL, testado no SoapUI e consumido por um cliente em outra linguagem.
@@ -39,14 +39,14 @@ py -3.11 -m venv .venv
 
 ## Preparar o banco
 
-Cria as tabelas, os usuários de teste e o cardápio. Pode ser rodado mais de uma vez sem duplicar nada.
+Cria as tabelas, os usuários de teste e 4 pratos à venda para cada um. Pode ser rodado mais de uma vez sem duplicar nada.
 
 ```bash
 ./scripts/preparar-banco.sh    # macOS ou Linux
 scripts\preparar-banco.bat     # Windows
 ```
 
-Usuários de teste: `aluno` e `professor`, os dois com a senha `strategi123`.
+Usuários de teste: `aluno` e `professor`, os dois com a senha `strategi123`. Qualquer pessoa também pode criar a própria conta pelo cliente web.
 
 Para começar do zero, apague `database/strategifood.sqlite3` e rode o script de novo.
 
@@ -67,14 +67,22 @@ Documentação interativa (Swagger) em `http://<ip>:8000/api/docs/`. Faça login
 |---|---|---|
 | GET | `/api/` | gateway (links HATEOAS, muda se estiver logado) |
 | POST | `/api/auth/login/` | gateway (token JWT de 2 horas) |
-| GET | `/api/pratos/` | api-rest |
-| GET, POST | `/api/pedidos/` | api-rest |
+| POST | `/api/auth/cadastro/` | gateway (cria a conta e já devolve o token) |
+| GET | `/api/pratos/` | api-rest (cardápio: pratos de outros usuários) |
+| POST | `/api/pratos/` | api-rest (pôr um prato à venda) |
+| GET | `/api/meus-pratos/` | api-rest |
+| POST | `/api/pratos/{id}/pausar/` e `/reativar/` | api-rest |
+| GET, POST | `/api/pedidos/` | api-rest (minhas compras / fazer pedido) |
 | GET | `/api/pedidos/{id}/` | api-rest |
-| POST | `/api/pedidos/{id}/confirmar/` | api-rest e api-soap `emitirRecibo` |
-| POST | `/api/pedidos/{id}/cancelar/` | api-rest |
+| GET | `/api/vendas/` | api-rest (minhas vendas) |
+| GET | `/api/vendas/{id}/` | api-rest |
+| POST | `/api/vendas/{id}/confirmar/` | api-rest e api-soap `emitirRecibo` |
+| POST | `/api/vendas/{id}/cancelar/` | api-rest |
 | GET | `/api/extrato/?inicio=&fim=` | api-soap `consultarExtrato` |
 
-Toda resposta traz `_links` com as ações possíveis. No pedido, os links dependem do status: `CRIADO` tem `confirmar` e `cancelar`; `CONFIRMADO` tem `extrato`. Se o serviço SOAP estiver fora do ar na confirmação, aparece `emitir_recibo` para tentar de novo.
+Um pedido pode ter pratos de vários vendedores: ele é dividido em uma **venda** por vendedor, e cada venda tem status e recibo próprios. Ninguém compra o próprio prato.
+
+Toda resposta traz `_links` com as ações possíveis. Os links de uma venda dependem do status e de quem olha: com `CRIADO`, o vendedor recebe `confirmar` e `cancelar`, e o comprador só `cancelar`; com `CONFIRMADO`, os dois recebem `extrato`. Se o serviço SOAP estiver fora do ar na confirmação, o vendedor recebe `emitir_recibo` para tentar de novo. Nos pratos do próprio usuário, aparece `pausar` ou `reativar`.
 
 Erros vêm sempre como `{"erro": "...", "codigo": "..."}`. Um SOAP Fault vira 400, 404 ou 409 com o código do Fault, e um serviço interno fora do ar vira 503.
 
@@ -84,16 +92,18 @@ O [frontend/](frontend/) é HTML, CSS e JavaScript puros, sem build. Basta abrir
 
 Se o gateway estiver em outra máquina, troque o endereço em [frontend/js/config.js](frontend/js/config.js) pelo IP do servidor, por exemplo `http://192.168.0.10:8000`.
 
-O único endereço fixo no código é a raiz `/api/`. O menu é montado com os `_links` da raiz e os botões de cada pedido com os `_links` do pedido. O painel **Última resposta da API**, no rodapé, mostra o JSON recebido, com os links.
+Telas: entrar ou criar conta, cardápio (comprar), meus pratos (vender), minhas compras, minhas vendas e extrato.
+
+O único endereço fixo no código é a raiz `/api/`. O menu é montado com os `_links` da raiz e os botões de cada venda e de cada prato com os `_links` deles. O painel **Última resposta da API**, no rodapé, mostra o JSON recebido, com os links.
 
 ## Testes do serviço SOAP (SoapUI)
 
 O projeto fica em [docs/soapui/StrategiFood-Financeiro-soapui-project.xml](docs/soapui/StrategiFood-Financeiro-soapui-project.xml). Com os serviços no ar, a suíte `Financeiro` roda:
 
-- **emitirRecibo:** um passo em Groovy cria dois pedidos novos pela api-rest, depois vêm 1 chamada válida e 5 inválidas (recibo repetido, pedido não confirmado, pedido inexistente, id não numérico, id ausente);
-- **consultarExtrato:** 1 chamada válida (mês atual do usuário `aluno`) e 3 inválidas (período invertido, data fora do formato, id zero).
+- **emitirRecibo:** um passo em Groovy faz o `aluno` comprar pratos do `professor` duas vezes pela api-rest, gerando duas vendas. Depois vêm 1 chamada válida e 5 inválidas (recibo repetido, venda não confirmada, venda inexistente, id não numérico, id ausente);
+- **consultarExtrato:** 1 chamada válida (mês atual do usuário `aluno`, conferindo que há uma COMPRA) e 3 inválidas (período invertido, data fora do formato, id zero).
 
-As chamadas válidas são checadas contra o WSDL (Schema Compliance). As inválidas conferem o `faultcode` esperado. Como os pedidos são criados na hora, a suíte pode ser repetida sem preparar o banco de novo.
+As chamadas válidas são checadas contra o WSDL (Schema Compliance). As inválidas conferem o `faultcode` esperado. Como as vendas são criadas na hora, a suíte pode ser repetida sem preparar o banco de novo.
 
 No SoapUI: **File → Import Project**, escolha o arquivo e rode a suíte `Financeiro`. Pelo terminal:
 
@@ -110,7 +120,7 @@ O [cliente-soap/](cliente-soap/) consome o serviço SOAP (Python) a partir de Ja
 ```bash
 cd cliente-soap
 mvn -q compile exec:java                      # extrato válido + 2 chamadas inválidas
-mvn -q compile exec:java -Dexec.args="5"      # também emite o recibo do pedido confirmado 5
+mvn -q compile exec:java -Dexec.args="5"      # também emite o recibo da venda confirmada 5
 ```
 
 Para ver os envelopes SOAP enviados e recebidos, acrescente `-Dcom.sun.xml.ws.transport.http.client.HttpTransportPipe.dump=true`.

@@ -83,7 +83,7 @@ SIMPLE_JWT = {
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "StrategiFood API Gateway",
-    "DESCRIPTION": "Ponto único de acesso ao StrategiFood: cardápio, pedidos, recibo e extrato.",
+    "DESCRIPTION": "Ponto único de acesso ao StrategiFood, onde qualquer usuário compra e vende pratos: cadastro, pratos, pedidos, vendas, recibo e extrato.",
     "VERSION": "1.0.0",
     "COMPONENT_SPLIT_REQUEST": True,
     "SERVE_INCLUDE_SCHEMA": False,
@@ -93,9 +93,10 @@ SPECTACULAR_SETTINGS = {
     "SWAGGER_UI_SETTINGS": {"persistAuthorization": True},
     "TAGS": [
         {"name": "Início"},
-        {"name": "Autenticação", "description": "Faça login e use o botão Authorize com o token."},
-        {"name": "Cardápio"},
-        {"name": "Pedidos"},
+        {"name": "Autenticação", "description": "Crie uma conta ou faça login e use o botão Authorize com o token."},
+        {"name": "Pratos", "description": "Qualquer usuário cadastra pratos para vender."},
+        {"name": "Compras", "description": "Pedidos do comprador. Cada pedido vira uma venda por vendedor."},
+        {"name": "Vendas", "description": "O vendedor confirma a venda e o recibo é emitido pelo serviço SOAP."},
         {"name": "Financeiro", "description": "Repassado ao serviço SOAP (api-soap)."},
     ],
 }

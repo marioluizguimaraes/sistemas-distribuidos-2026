@@ -30,13 +30,20 @@ def _indisponivel(servico):
     )
 
 
+def nao_achado(recurso):
+    """404 padrão. Também usado quando o recurso existe mas é de outro usuário, para não revelá-lo."""
+    artigo = "a" if recurso.endswith("a") else "o"
+    return ErroServico(404, f"{recurso} não encontrad{artigo}.", f"{recurso}NaoEncontrad{artigo}")
+
+
 # ---------------------------------------------------------------- api-rest (JSON)
 
-def rest(metodo, caminho, **kwargs):
+def rest(metodo, caminho, nao_encontrado="Recurso", **kwargs):
+    """Chama a api-rest. nao_encontrado é o nome do recurso usado na mensagem de 404 (ex.: "Venda")."""
     try:
         resposta = requests.request(metodo, settings.API_REST_URL + caminho, timeout=5, **kwargs)
     except requests.RequestException:
-        raise _indisponivel("de cardápio e pedidos (api-rest)")
+        raise _indisponivel("de pratos e pedidos (api-rest)")
 
     if resposta.status_code < 400:
         return resposta.json()
@@ -46,7 +53,7 @@ def rest(metodo, caminho, **kwargs):
     except ValueError:
         corpo = {}
     if resposta.status_code == 404:
-        raise ErroServico(404, "Pedido não encontrado.", "PedidoNaoEncontrado")
+        raise nao_achado(nao_encontrado)
     if "erro" in corpo:
         raise ErroServico(resposta.status_code, corpo["erro"])
     raise ErroServico(resposta.status_code, "Dados inválidos.", "DadosInvalidos", detalhes=corpo)
@@ -56,8 +63,8 @@ def rest(metodo, caminho, **kwargs):
 
 # Faults de regra de negócio que merecem um status HTTP mais específico que 400.
 STATUS_POR_FAULT = {
-    "PedidoNaoEncontrado": status.HTTP_404_NOT_FOUND,
-    "PedidoNaoConfirmado": status.HTTP_409_CONFLICT,
+    "VendaNaoEncontrada": status.HTTP_404_NOT_FOUND,
+    "VendaNaoConfirmada": status.HTTP_409_CONFLICT,
     "ReciboJaEmitido": status.HTTP_409_CONFLICT,
 }
 

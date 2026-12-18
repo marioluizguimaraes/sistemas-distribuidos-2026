@@ -32,20 +32,24 @@ Na máquina que vai ser o servidor:
 
 ## Demonstração da Atividade 1 (Gateway)
 
-1. Cliente web sem login: o menu só tem os links que a raiz `/api/` devolve sem token. Abrir o painel **Última resposta da API** e mostrar os `_links`.
-2. Entrar como `aluno` / `strategi123`. O menu muda, porque a raiz passa a devolver mais links.
-3. Montar um pedido no cardápio. Em **Meus pedidos**, o pedido CRIADO tem os botões Confirmar e Cancelar, vindos dos `_links` do pedido.
-4. Confirmar: o gateway muda o status na api-rest e pede o recibo à api-soap. O pedido volta com o recibo e só o link do extrato.
-5. **Extrato**: os dados vêm do serviço SOAP, convertidos em JSON pelo gateway. Testar um período invertido para mostrar o erro traduzido.
-6. Swagger em `/api/docs/`: chamar `/api/pedidos/` sem token (401), fazer login, colar o token em **Authorize** e chamar de novo.
+Use duas abas anônimas (ou dois navegadores), uma para quem compra e outra para quem vende.
+
+1. Cliente web sem login: o menu só tem os links que a raiz `/api/` devolve sem token (entrar, criar conta, Swagger). Abrir o painel **Última resposta da API** e mostrar os `_links`.
+2. **Criar conta** com um nome novo (ou deixar alguém da plateia criar). O menu muda, porque a raiz passa a devolver mais links.
+3. Em **Meus pratos**, pôr um prato à venda. Ele não aparece no próprio cardápio: ninguém compra o próprio prato.
+4. No **Cardápio**, pôr no carrinho pratos do `aluno` e do `professor` e fazer o pedido. Em **Minhas compras**, o pedido aparece dividido em duas vendas, uma por vendedor, só com o botão Cancelar.
+5. Na outra aba, entrar como `professor` / `strategi123`. Em **Minhas vendas**, a mesma venda aparece com **Confirmar venda** e Cancelar: os `_links` mudam conforme quem olha.
+6. Confirmar: o gateway muda o status na api-rest e pede o recibo à api-soap. A venda volta com o recibo e só o link do extrato.
+7. **Extrato** dos dois lados: a mesma venda aparece como COMPRA para quem comprou e como VENDA para o professor, que recebe o subtotal. Testar um período invertido para mostrar o erro traduzido.
+8. Swagger em `/api/docs/`: chamar `/api/pedidos/` sem token (401), fazer login, colar o token em **Authorize** e chamar de novo.
 
 ## Demonstração da Atividade 2 (SOAP, até 10 minutos)
 
 Tudo na máquina servidora.
 
 1. **Serviço ativo:** abrir `http://127.0.0.1:8002/ws/financeiro/?wsdl` no navegador.
-2. **Estrutura do WSDL:** `types` (os tipos `IdPositivo`, `Dinheiro`, `Recibo`, `Extrato`), `message`, `portType` com as operações `emitirRecibo` e `consultarExtrato`, `binding` SOAP 1.1 e `service` com o endereço.
-3. **Chamada válida** no SoapUI: `consultarExtrato` com o usuário 1 e o mês atual. Mostrar Envelope, Body e o namespace `http://strategifood.com/financeiro`.
-4. **Chamada inválida:** `emitirRecibo` com o pedido `999999` (Fault `Client.PedidoNaoEncontrado`) e `consultarExtrato` com data `17/12/2026` (Fault `Client.SchemaValidationError`, barrado pelo contrato antes de chegar ao código).
+2. **Estrutura do WSDL:** `types` (os tipos `IdPositivo`, `Dinheiro`, `TipoLancamento`, `Recibo`, `Lancamento`, `Extrato`), `message`, `portType` com as operações `emitirRecibo` e `consultarExtrato`, `binding` SOAP 1.1 e `service` com o endereço.
+3. **Chamada válida** no SoapUI: `consultarExtrato` com o usuário 1 e o mês atual. Mostrar Envelope, Body, o namespace `http://strategifood.com/financeiro` e os lançamentos, cada um marcado como COMPRA ou VENDA.
+4. **Chamada inválida:** `emitirRecibo` com a venda `999999` (Fault `Client.VendaNaoEncontrada`) e `consultarExtrato` com data `17/12/2026` (Fault `Client.SchemaValidationError`, barrado pelo contrato antes de chegar ao código).
 5. **Testes:** rodar a suíte `Financeiro` (todos verdes).
 6. **Cliente em outra linguagem:** em `cliente-soap/`, rodar `mvn -q compile exec:java`. Com `-Dcom.sun.xml.ws.transport.http.client.HttpTransportPipe.dump=true`, o terminal mostra os envelopes trocados.

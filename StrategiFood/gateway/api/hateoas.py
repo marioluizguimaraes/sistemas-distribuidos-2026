@@ -1,9 +1,13 @@
 """
 HATEOAS: toda resposta do gateway traz _links com as ações possíveis a partir dali.
-Os links do pedido dependem do status, então o cliente descobre o que pode fazer
-seguindo os links, sem montar URL nem conhecer as regras de transição.
+Os links de uma venda dependem do status e de quem está olhando (comprador ou
+vendedor), então o cliente descobre o que pode fazer seguindo os links, sem montar
+URL nem conhecer as regras de transição.
+
+Aqui também os ids de usuário das APIs internas viram nomes de usuário.
 """
 
+from django.contrib.auth.models import User
 from django.urls import reverse
 
 
@@ -11,37 +15,84 @@ def link(rota, metodo="GET", **kwargs):
     return {"href": reverse(rota, kwargs=kwargs or None), "method": metodo}
 
 
+def nomes(ids):
+    """{id: username} para os ids informados (auth_user é do gateway)."""
+    return dict(User.objects.filter(id__in=set(ids)).values_list("id", "username"))
+
+
 def links_raiz(autenticado):
     if not autenticado:
         return {
             "self": link("raiz"),
             "login": link("login", "POST"),
+            "cadastro": link("cadastro", "POST"),
             "docs": link("docs"),
         }
     return {
         "self": link("raiz"),
         "pratos": link("pratos"),
+        "meus_pratos": link("meus-pratos"),
         "pedidos": link("pedidos"),
-        "criar_pedido": link("pedidos", "POST"),
+        "vendas": link("vendas"),
         "extrato": link("extrato"),
         "docs": link("docs"),
     }
 
 
-def com_links_pedido(pedido):
-    """Recebe o pedido da api-rest e devolve a versão pública, com _links conforme o status."""
-    pid = pedido["id"]
-    links = {"self": link("pedido", id=pid), "pedidos": link("pedidos")}
+def prato_publico(prato, usuarios):
+    """Prato do cardápio: troca vendedor_id pelo nome do vendedor."""
+    publico = {chave: valor for chave, valor in prato.items() if chave not in ("vendedor_id", "disponivel")}
+    return {**publico, "vendedor": usuarios.get(prato["vendedor_id"])}
 
-    if pedido["status"] == "CRIADO":
-        links["confirmar"] = link("pedido-confirmar", "POST", id=pid)
-        links["cancelar"] = link("pedido-cancelar", "POST", id=pid)
-    elif pedido["status"] == "CONFIRMADO":
-        if pedido["recibo"]:
-            links["extrato"] = link("extrato")
-        else:
-            # Confirmado, mas o serviço financeiro estava fora do ar: dá para tentar o recibo de novo.
-            links["emitir_recibo"] = link("pedido-confirmar", "POST", id=pid)
 
-    publico = {chave: valor for chave, valor in pedido.items() if chave != "usuario_id"}
+def com_links_meu_prato(prato):
+    """Prato do próprio usuário: pausar se está à venda, reativar se está pausado."""
+    pid = prato["id"]
+    links = {"meus_pratos": link("meus-pratos")}
+    if prato["disponivel"]:
+        links["pausar"] = link("prato-pausar", "POST", id=pid)
+    else:
+        links["reativar"] = link("prato-reativar", "POST", id=pid)
+    publico = {chave: valor for chave, valor in prato.items() if chave != "vendedor_id"}
     return {**publico, "_links": links}
+
+
+def com_links_venda(venda, usuario_id, usuarios):
+    """Venda vista por usuario_id. O vendedor confirma; os dois podem cancelar enquanto está CRIADO."""
+    vid = venda["id"]
+    sou_vendedor = venda["vendedor_id"] == usuario_id
+    links = {"self": link("venda", id=vid)}
+    if sou_vendedor:
+        links["vendas"] = link("vendas")
+    else:
+        links["pedido"] = link("pedido", id=venda["pedido_id"])
+
+    if venda["status"] == "CRIADO":
+        if sou_vendedor:
+            links["confirmar"] = link("venda-confirmar", "POST", id=vid)
+        links["cancelar"] = link("venda-cancelar", "POST", id=vid)
+    elif venda["status"] == "CONFIRMADO":
+        if venda["recibo"]:
+            links["extrato"] = link("extrato")
+        elif sou_vendedor:
+            # Confirmada, mas o serviço financeiro estava fora do ar: dá para tentar o recibo de novo.
+            links["emitir_recibo"] = link("venda-confirmar", "POST", id=vid)
+
+    publico = {chave: valor for chave, valor in venda.items() if chave not in ("comprador_id", "vendedor_id")}
+    return {
+        **publico,
+        "comprador": usuarios.get(venda["comprador_id"]),
+        "vendedor": usuarios.get(venda["vendedor_id"]),
+        "_links": links,
+    }
+
+
+def com_links_pedido(pedido, usuario_id):
+    """Pedido do comprador, com as vendas (uma por vendedor) e os links de cada uma."""
+    usuarios = nomes([pedido["comprador_id"]] + [v["vendedor_id"] for v in pedido["vendas"]])
+    publico = {chave: valor for chave, valor in pedido.items() if chave not in ("comprador_id", "vendas")}
+    return {
+        **publico,
+        "vendas": [com_links_venda(v, usuario_id, usuarios) for v in pedido["vendas"]],
+        "_links": {"self": link("pedido", id=pedido["id"]), "pedidos": link("pedidos")},
+    }

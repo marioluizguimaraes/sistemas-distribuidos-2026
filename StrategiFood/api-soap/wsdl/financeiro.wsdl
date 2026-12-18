@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <wsdl:definitions xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:plink="http://schemas.xmlsoap.org/ws/2003/05/partner-link/" xmlns:wsdlsoap11="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:wsdlsoap12="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap11enc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:soap11env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap12env="http://www.w3.org/2003/05/soap-envelope" xmlns:soap12enc="http://www.w3.org/2003/05/soap-encoding" xmlns:wsa="http://schemas.xmlsoap.org/ws/2003/03/addressing" xmlns:xop="http://www.w3.org/2004/08/xop/include" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" xmlns:tns="http://strategifood.com/financeiro" targetNamespace="http://strategifood.com/financeiro" name="FinanceiroService">
   <wsdl:types>
     <xs:schema targetNamespace="http://strategifood.com/financeiro" elementFormDefault="qualified">
@@ -7,34 +7,38 @@
           <xs:fractionDigits value="2"/>
         </xs:restriction>
       </xs:simpleType>
-      <xs:complexType name="Recibo">
+      <xs:simpleType name="IdPositivo">
+        <xs:restriction base="xs:integer">
+          <xs:minInclusive value="1"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:simpleType name="TipoLancamento">
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="COMPRA"/>
+          <xs:enumeration value="VENDA"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:complexType name="Lancamento">
         <xs:sequence>
+          <xs:element name="tipo" type="tns:TipoLancamento"/>
           <xs:element name="numero" type="xs:string"/>
           <xs:element name="pedidoId" type="xs:integer"/>
+          <xs:element name="vendaId" type="xs:integer"/>
           <xs:element name="subtotal" type="tns:Dinheiro"/>
           <xs:element name="taxaServico" type="tns:Dinheiro"/>
           <xs:element name="total" type="tns:Dinheiro"/>
           <xs:element name="emitidoEm" type="xs:dateTime"/>
         </xs:sequence>
       </xs:complexType>
-      <xs:complexType name="ReciboArray">
+      <xs:complexType name="Recibo">
         <xs:sequence>
-          <xs:element name="Recibo" type="tns:Recibo" minOccurs="0" maxOccurs="unbounded" nillable="true"/>
-        </xs:sequence>
-      </xs:complexType>
-      <xs:simpleType name="IdPositivo">
-        <xs:restriction base="xs:integer">
-          <xs:minInclusive value="1"/>
-        </xs:restriction>
-      </xs:simpleType>
-      <xs:complexType name="Extrato">
-        <xs:sequence>
-          <xs:element name="usuarioId" type="xs:integer"/>
-          <xs:element name="dataInicio" type="xs:date"/>
-          <xs:element name="dataFim" type="xs:date"/>
-          <xs:element name="quantidadePedidos" type="xs:integer"/>
-          <xs:element name="totalGasto" type="tns:Dinheiro"/>
-          <xs:element name="recibos" type="tns:ReciboArray"/>
+          <xs:element name="numero" type="xs:string"/>
+          <xs:element name="pedidoId" type="xs:integer"/>
+          <xs:element name="vendaId" type="xs:integer"/>
+          <xs:element name="subtotal" type="tns:Dinheiro"/>
+          <xs:element name="taxaServico" type="tns:Dinheiro"/>
+          <xs:element name="total" type="tns:Dinheiro"/>
+          <xs:element name="emitidoEm" type="xs:dateTime"/>
         </xs:sequence>
       </xs:complexType>
       <xs:complexType name="consultarExtrato">
@@ -46,12 +50,12 @@
       </xs:complexType>
       <xs:complexType name="emitirRecibo">
         <xs:sequence>
-          <xs:element name="pedidoId" type="tns:IdPositivo"/>
+          <xs:element name="vendaId" type="tns:IdPositivo"/>
         </xs:sequence>
       </xs:complexType>
-      <xs:complexType name="consultarExtratoResponse">
+      <xs:complexType name="LancamentoArray">
         <xs:sequence>
-          <xs:element name="consultarExtratoResult" type="tns:Extrato" minOccurs="0" nillable="true"/>
+          <xs:element name="Lancamento" type="tns:Lancamento" minOccurs="0" maxOccurs="unbounded" nillable="true"/>
         </xs:sequence>
       </xs:complexType>
       <xs:complexType name="emitirReciboResponse">
@@ -59,13 +63,31 @@
           <xs:element name="emitirReciboResult" type="tns:Recibo" minOccurs="0" nillable="true"/>
         </xs:sequence>
       </xs:complexType>
+      <xs:complexType name="Extrato">
+        <xs:sequence>
+          <xs:element name="usuarioId" type="xs:integer"/>
+          <xs:element name="dataInicio" type="xs:date"/>
+          <xs:element name="dataFim" type="xs:date"/>
+          <xs:element name="quantidadeCompras" type="xs:integer"/>
+          <xs:element name="quantidadeVendas" type="xs:integer"/>
+          <xs:element name="totalGasto" type="tns:Dinheiro"/>
+          <xs:element name="totalRecebido" type="tns:Dinheiro"/>
+          <xs:element name="lancamentos" type="tns:LancamentoArray"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="consultarExtratoResponse">
+        <xs:sequence>
+          <xs:element name="consultarExtratoResult" type="tns:Extrato" minOccurs="0" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:element name="Lancamento" type="tns:Lancamento"/>
       <xs:element name="Recibo" type="tns:Recibo"/>
-      <xs:element name="ReciboArray" type="tns:ReciboArray"/>
-      <xs:element name="Extrato" type="tns:Extrato"/>
       <xs:element name="consultarExtrato" type="tns:consultarExtrato"/>
       <xs:element name="emitirRecibo" type="tns:emitirRecibo"/>
-      <xs:element name="consultarExtratoResponse" type="tns:consultarExtratoResponse"/>
+      <xs:element name="LancamentoArray" type="tns:LancamentoArray"/>
       <xs:element name="emitirReciboResponse" type="tns:emitirReciboResponse"/>
+      <xs:element name="Extrato" type="tns:Extrato"/>
+      <xs:element name="consultarExtratoResponse" type="tns:consultarExtratoResponse"/>
     </xs:schema>
   </wsdl:types>
   <wsdl:message name="emitirRecibo">

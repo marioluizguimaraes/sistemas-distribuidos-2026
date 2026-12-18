@@ -85,15 +85,19 @@ input:focus-visible, .botao:focus-visible, a:focus-visible { outline: 2px solid 
 .etiqueta--criado { background: #fef3c7; color: #92400e; }
 .etiqueta--confirmado { background: #dcfce7; color: var(--cor-sucesso); }
 .etiqueta--cancelado { background: #f3f4f6; color: var(--cor-suave); }
+.etiqueta--compra { background: #fff1e8; color: var(--cor-marca-escura); }
+.etiqueta--venda { background: #e0f2fe; color: #075985; }
 
 /* ------------------------------------------------------------ telas */
 
 .login { max-width: 380px; margin: 2rem auto; display: grid; gap: 0.9rem; }
 .login h1 { margin: 0; }
+.login .alternar { margin: 0; text-align: center; }
 
 .cardapio { display: grid; grid-template-columns: 1fr 320px; gap: 1.25rem; align-items: start; }
 .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
 .prato { display: flex; flex-direction: column; }
+.prato .vendedor { color: var(--cor-marca-escura); font-size: 0.85rem; font-weight: 600; margin: 0 0 0.35rem; }
 .prato .descricao { color: var(--cor-suave); font-size: 0.92rem; flex: 1; margin: 0 0 0.75rem; }
 .prato__rodape { display: flex; justify-content: space-between; align-items: center; }
 .quantidade { display: flex; align-items: center; gap: 0.5rem; }
@@ -105,6 +109,11 @@ input:focus-visible, .botao:focus-visible, a:focus-visible { outline: 2px solid 
 .recibo__titulo { margin-bottom: 0.35rem; }
 .recibo__titulo .dica { display: block; margin: 0; }
 .recibo { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.6rem 0.8rem; margin-top: 0.5rem; }
+.venda { border-top: 1px solid var(--cor-borda); margin-top: 0.75rem; padding-top: 0.75rem; }
+.pedido > .pedido__topo + .venda, .pedido > .pedido__topo + .dica + .venda { border-top: 0; margin-top: 0.25rem; padding-top: 0; }
+
+.meus-pratos { display: grid; grid-template-columns: 1fr 320px; gap: 1.25rem; align-items: start; }
+.form-prato { position: sticky; top: 1rem; display: grid; gap: 0.75rem; }
 .acoes { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.9rem; }
 
 .filtro { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; margin-bottom: 1.25rem; }
@@ -138,7 +147,8 @@ input:focus-visible, .botao:focus-visible, a:focus-visible { outline: 2px solid 
 .painel-api pre { margin: 0; padding: 0 1.25rem 1rem; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
 
 @media (max-width: 800px) {
-  .cardapio { grid-template-columns: 1fr; }
+  .cardapio, .meus-pratos { grid-template-columns: 1fr; }
+  .form-prato { position: static; order: -1; }
   .carrinho { position: static; }
   .topo__conteudo { gap: 0.5rem 1rem; }
   .sessao { margin-left: auto; }

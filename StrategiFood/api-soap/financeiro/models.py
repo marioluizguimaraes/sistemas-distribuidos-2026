@@ -9,16 +9,25 @@ from django.db import models
 
 
 class Pedido(models.Model):
-    usuario_id = models.IntegerField()
-    status = models.CharField(max_length=10)
+    comprador_id = models.IntegerField()
 
     class Meta:
         managed = False
         db_table = "pedido"
 
 
+class Venda(models.Model):
+    pedido = models.ForeignKey(Pedido, on_delete=models.DO_NOTHING, related_name="vendas")
+    vendedor_id = models.IntegerField()
+    status = models.CharField(max_length=10)
+
+    class Meta:
+        managed = False
+        db_table = "venda"
+
+
 class ItemPedido(models.Model):
-    pedido = models.ForeignKey(Pedido, on_delete=models.DO_NOTHING, related_name="itens")
+    venda = models.ForeignKey(Venda, on_delete=models.DO_NOTHING, related_name="itens")
     quantidade = models.PositiveIntegerField()
     preco_unitario = models.DecimalField(max_digits=8, decimal_places=2)
 
@@ -28,7 +37,7 @@ class ItemPedido(models.Model):
 
 
 class Recibo(models.Model):
-    pedido = models.OneToOneField(Pedido, on_delete=models.DO_NOTHING, related_name="recibo")
+    venda = models.OneToOneField(Venda, on_delete=models.DO_NOTHING, related_name="recibo")
     numero = models.CharField(max_length=20, unique=True)
     subtotal = models.DecimalField(max_digits=10, decimal_places=2)
     taxa_servico = models.DecimalField(max_digits=10, decimal_places=2)
