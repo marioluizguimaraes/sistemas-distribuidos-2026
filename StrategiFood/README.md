@@ -11,7 +11,7 @@ A arquitetura e as decisões estão em [PLANEJAMENTO.md](PLANEJAMENTO.md).
 |---|---|---|
 | `gateway/` | Django + DRF | `http://<ip>:8000`, Swagger em `/api/docs/` |
 | `api-rest/` | Django + DRF | `http://127.0.0.1:8001` (só local) |
-| `api-soap/` | Django + Spyne | `http://127.0.0.1:8002` (só local) |
+| `api-soap/` | Django + Spyne | `http://127.0.0.1:8002/ws/financeiro/` (só local), WSDL em `?wsdl` e cópia em [api-soap/wsdl/](api-soap/wsdl/financeiro.wsdl) |
 | `database/` | SQLite | `strategifood.sqlite3`, compartilhado pelos três |
 
 ## Requisitos

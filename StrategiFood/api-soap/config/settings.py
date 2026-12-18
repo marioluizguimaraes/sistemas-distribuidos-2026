@@ -14,7 +14,9 @@ SECRET_KEY = os.environ.get("API_SOAP_SECRET_KEY", "dev-strategifood-api-soap-tr
 DEBUG = os.environ.get("DEBUG", "1") == "1"
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
-INSTALLED_APPS = []
+INSTALLED_APPS = [
+    "financeiro",
+]
 
 MIDDLEWARE = []
 
@@ -36,3 +38,15 @@ USE_I18N = True
 USE_TZ = True
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Pelo SOAP 1.1, todo Fault volta com HTTP 500. Sem este ajuste, cada chamada inválida
+# (que é esperada, ex.: na demonstração) imprimiria um stack trace no terminal.
+# Erros reais do servidor continuam aparecendo pelo logger "spyne.application".
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "loggers": {
+        "spyne.application.client": {"level": "CRITICAL"},
+        "django.request": {"level": "CRITICAL"},
+    },
+}

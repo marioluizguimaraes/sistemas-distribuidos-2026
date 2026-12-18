@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:plink="http://schemas.xmlsoap.org/ws/2003/05/partner-link/" xmlns:wsdlsoap11="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:wsdlsoap12="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap11enc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:soap11env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap12env="http://www.w3.org/2003/05/soap-envelope" xmlns:soap12enc="http://www.w3.org/2003/05/soap-encoding" xmlns:wsa="http://schemas.xmlsoap.org/ws/2003/03/addressing" xmlns:xop="http://www.w3.org/2004/08/xop/include" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" xmlns:tns="http://strategifood.com/financeiro" targetNamespace="http://strategifood.com/financeiro" name="FinanceiroService">
+  <wsdl:types>
+    <xs:schema targetNamespace="http://strategifood.com/financeiro" elementFormDefault="qualified">
+      <xs:simpleType name="Dinheiro">
+        <xs:restriction base="xs:decimal">
+          <xs:fractionDigits value="2"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:complexType name="Recibo">
+        <xs:sequence>
+          <xs:element name="numero" type="xs:string" minOccurs="0" nillable="true"/>
+          <xs:element name="pedidoId" type="xs:integer" minOccurs="0" nillable="true"/>
+          <xs:element name="subtotal" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
+          <xs:element name="taxaServico" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
+          <xs:element name="total" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
+          <xs:element name="emitidoEm" type="xs:dateTime" minOccurs="0" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="ReciboArray">
+        <xs:sequence>
+          <xs:element name="Recibo" type="tns:Recibo" minOccurs="0" maxOccurs="unbounded" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:simpleType name="IdPositivo">
+        <xs:restriction base="xs:integer">
+          <xs:minInclusive value="1"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:complexType name="Extrato">
+        <xs:sequence>
+          <xs:element name="usuarioId" type="xs:integer" minOccurs="0" nillable="true"/>
+          <xs:element name="dataInicio" type="xs:date" minOccurs="0" nillable="true"/>
+          <xs:element name="dataFim" type="xs:date" minOccurs="0" nillable="true"/>
+          <xs:element name="quantidadePedidos" type="xs:integer" minOccurs="0" nillable="true"/>
+          <xs:element name="totalGasto" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
+          <xs:element name="recibos" type="tns:ReciboArray" minOccurs="0" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="consultarExtrato">
+        <xs:sequence>
+          <xs:element name="usuarioId" type="tns:IdPositivo"/>
+          <xs:element name="dataInicio" type="xs:date"/>
+          <xs:element name="dataFim" type="xs:date"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="emitirRecibo">
+        <xs:sequence>
+          <xs:element name="pedidoId" type="tns:IdPositivo"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="consultarExtratoResponse">
+        <xs:sequence>
+          <xs:element name="consultarExtratoResult" type="tns:Extrato" minOccurs="0" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="emitirReciboResponse">
+        <xs:sequence>
+          <xs:element name="emitirReciboResult" type="tns:Recibo" minOccurs="0" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:element name="Recibo" type="tns:Recibo"/>
+      <xs:element name="ReciboArray" type="tns:ReciboArray"/>
+      <xs:element name="Extrato" type="tns:Extrato"/>
+      <xs:element name="consultarExtrato" type="tns:consultarExtrato"/>
+      <xs:element name="emitirRecibo" type="tns:emitirRecibo"/>
+      <xs:element name="consultarExtratoResponse" type="tns:consultarExtratoResponse"/>
+      <xs:element name="emitirReciboResponse" type="tns:emitirReciboResponse"/>
+    </xs:schema>
+  </wsdl:types>
+  <wsdl:message name="emitirRecibo">
+    <wsdl:part name="emitirRecibo" element="tns:emitirRecibo"/>
+  </wsdl:message>
+  <wsdl:message name="emitirReciboResponse">
+    <wsdl:part name="emitirReciboResponse" element="tns:emitirReciboResponse"/>
+  </wsdl:message>
+  <wsdl:message name="consultarExtrato">
+    <wsdl:part name="consultarExtrato" element="tns:consultarExtrato"/>
+  </wsdl:message>
+  <wsdl:message name="consultarExtratoResponse">
+    <wsdl:part name="consultarExtratoResponse" element="tns:consultarExtratoResponse"/>
+  </wsdl:message>
+  <wsdl:service name="FinanceiroService">
+    <wsdl:port name="FinanceiroService" binding="tns:FinanceiroService">
+      <wsdlsoap11:address location="http://127.0.0.1:8002/ws/financeiro/"/>
+    </wsdl:port>
+  </wsdl:service>
+  <wsdl:portType name="FinanceiroService">
+    <wsdl:operation name="emitirRecibo" parameterOrder="emitirRecibo">
+      <wsdl:input name="emitirRecibo" message="tns:emitirRecibo"/>
+      <wsdl:output name="emitirReciboResponse" message="tns:emitirReciboResponse"/>
+    </wsdl:operation>
+    <wsdl:operation name="consultarExtrato" parameterOrder="consultarExtrato">
+      <wsdl:input name="consultarExtrato" message="tns:consultarExtrato"/>
+      <wsdl:output name="consultarExtratoResponse" message="tns:consultarExtratoResponse"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="FinanceiroService" type="tns:FinanceiroService">
+    <wsdlsoap11:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="emitirRecibo">
+      <wsdlsoap11:operation soapAction="emitirRecibo" style="document"/>
+      <wsdl:input name="emitirRecibo">
+        <wsdlsoap11:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="emitirReciboResponse">
+        <wsdlsoap11:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="consultarExtrato">
+      <wsdlsoap11:operation soapAction="consultarExtrato" style="document"/>
+      <wsdl:input name="consultarExtrato">
+        <wsdlsoap11:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="consultarExtratoResponse">
+        <wsdlsoap11:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+</wsdl:definitions>
