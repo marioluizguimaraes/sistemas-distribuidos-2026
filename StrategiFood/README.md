@@ -78,6 +78,14 @@ Toda resposta traz `_links` com as ações possíveis. No pedido, os links depen
 
 Erros vêm sempre como `{"erro": "...", "codigo": "..."}`. Um SOAP Fault vira 400, 404 ou 409 com o código do Fault, e um serviço interno fora do ar vira 503.
 
+## Cliente web
+
+O [frontend/](frontend/) é HTML, CSS e JavaScript puros, sem build. Basta abrir o `frontend/index.html` no navegador (Chrome, Edge ou Firefox).
+
+Se o gateway estiver em outra máquina, troque o endereço em [frontend/js/config.js](frontend/js/config.js) pelo IP do servidor, por exemplo `http://192.168.0.10:8000`.
+
+O único endereço fixo no código é a raiz `/api/`. O menu é montado com os `_links` da raiz e os botões de cada pedido com os `_links` do pedido. O painel **Última resposta da API**, no rodapé, mostra o JSON recebido, com os links.
+
 ## Testes do serviço SOAP (SoapUI)
 
 O projeto fica em [docs/soapui/StrategiFood-Financeiro-soapui-project.xml](docs/soapui/StrategiFood-Financeiro-soapui-project.xml). Com os serviços no ar, a suíte `Financeiro` roda:
