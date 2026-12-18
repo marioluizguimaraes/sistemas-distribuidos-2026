@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>StrategiFood - Evidências da Atividade 2 (SOAP)</title>
+<!--
+  Como gerar o PDF:
+  1. Salve os prints em docs/entrega/prints/ com os nomes usados abaixo (01-servidor.png etc.).
+  2. Preencha os integrantes e o link do repositório.
+  3. Abra este arquivo no Chrome, Ctrl+P (Cmd+P), "Salvar como PDF", sem cabeçalhos e rodapés.
+  Cada <section> é uma página A4; são 4 no total.
+-->
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.4 Arial, Helvetica, sans-serif; color: #1f2933; margin: 0; }
+  section { page-break-after: always; break-after: page; }
+  section:last-child { page-break-after: auto; break-after: auto; }
+  h1 { font-size: 16pt; margin: 0 0 2mm; color: #c2410c; }
+  h2 { font-size: 12pt; margin: 5mm 0 2mm; border-bottom: 1px solid #e5e7eb; padding-bottom: 1mm; }
+  p, ul { margin: 0 0 2mm; }
+  .meta { font-size: 9.5pt; color: #52606d; }
+  figure { margin: 0 0 3mm; }
+  figure img { display: block; max-width: 100%; max-height: 105mm; margin: 0 auto; border: 1px solid #d2d6dc; }
+  figcaption { font-size: 9pt; color: #52606d; text-align: center; margin-top: 1mm; }
+  .falta { border: 2px dashed #f59e0b; color: #b45309; padding: 12mm; text-align: center; }
+  @media print { .falta { display: none; } }
+</style>
+</head>
+<body>
+
+<section>
+  <h1>StrategiFood: serviço SOAP de recibo e extrato</h1>
+  <p class="meta">
+    Integrantes: [Nome 1], [Nome 2], [Nome 3]<br>
+    Repositório: [link do GitHub]<br>
+    Servidor: Python 3.11 + Django + Spyne (SOAP 1.1). Cliente: Java 17 + JAX-WS (wsimport).
+  </p>
+
+  <h2>1. Servidor em execução</h2>
+  <figure>
+    <img src="prints/01-servidor.png" alt="Terminal com os serviços no ar">
+    <figcaption>Serviços no ar: api-soap em 127.0.0.1:8002.</figcaption>
+  </figure>
+  <figure>
+    <img src="prints/02-wsdl.png" alt="WSDL aberto no navegador">
+    <figcaption>Contrato WSDL publicado em /ws/financeiro/?wsdl.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>2. Cliente Java consumindo o serviço</h2>
+  <figure>
+    <img src="prints/03-cliente-java.png" alt="Saída do cliente Java">
+    <figcaption>Cliente gerado pelo wsimport a partir do WSDL: chamadas válidas e Faults tratados.</figcaption>
+  </figure>
+  <figure>
+    <img src="prints/04-cliente-envelopes.png" alt="Envelopes SOAP trocados pelo cliente Java">
+    <figcaption>Envelopes SOAP enviados e recebidos pelo cliente (Envelope, Body e namespace).</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>3. Testes no SoapUI</h2>
+  <figure>
+    <img src="prints/05-soapui-suite.png" alt="Suíte Financeiro executada no SoapUI">
+    <figcaption>Suíte Financeiro: 2 casos de teste, 11 passos e 33 asserções, todos aprovados.</figcaption>
+  </figure>
+  <figure>
+    <img src="prints/06-soapui-fault.png" alt="Chamada inválida com SOAP Fault no SoapUI">
+    <figcaption>Chamada inválida: emitirRecibo com pedido inexistente devolve Client.PedidoNaoEncontrado.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>4. Documentação gerada</h2>
+  <figure>
+    <img src="prints/07-documentacao.png" alt="Documentação do serviço gerada pelo SoapUI">
+    <figcaption>Documentação exportada pelo SoapUI (Create Documentation).</figcaption>
+  </figure>
+
+  <h2>5. Justificativa técnica</h2>
+  <p>
+    SOAP foi adequado porque recibo e extrato são operações financeiras que pedem um contrato rígido.
+    O WSDL fixa tipos (<code>IdPositivo</code>, <code>Dinheiro</code> com duas casas, datas <code>xs:date</code>),
+    campos obrigatórios e as falhas possíveis. Entradas fora do contrato são barradas pela validação de schema
+    antes de chegar ao código, e o cliente Java foi gerado só a partir do WSDL, sem combinar formato à parte.
+    Cardápio e pedidos ficaram em REST porque são consumidos pelo navegador.
+  </p>
+  <p>
+    Dificuldade: o primeiro WSDL gerado pelo Spyne declarava os campos de resposta como opcionais e anuláveis,
+    e o wsimport gerava getters <code>JAXBElement</code> no Java. Declaramos esses campos como obrigatórios
+    (<code>minOccurs="1"</code>, <code>nillable="false"</code>), o que também deixou o contrato mais preciso.
+  </p>
+</section>
+
+<script>
+  // Na tela, troca imagem que ainda não existe por um aviso. Na impressão o aviso some.
+  function avisar(img) {
+    const aviso = document.createElement("div");
+    aviso.className = "falta";
+    aviso.textContent = "Falta o print: " + img.getAttribute("src");
+    img.replaceWith(aviso);
+  }
+  document.querySelectorAll("figure img").forEach(img => {
+    if (img.complete && img.naturalWidth === 0) avisar(img);
+    else img.addEventListener("error", () => avisar(img));
+  });
+</script>
+</body>
+</html>

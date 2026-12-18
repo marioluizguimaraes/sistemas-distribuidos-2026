@@ -114,3 +114,8 @@ mvn -q compile exec:java -Dexec.args="5"      # também emite o recibo do pedido
 ```
 
 Para ver os envelopes SOAP enviados e recebidos, acrescente `-Dcom.sun.xml.ws.transport.http.client.HttpTransportPipe.dump=true`.
+
+## Apresentação e entrega
+
+- [docs/entrega/ROTEIRO-APRESENTACAO.md](docs/entrega/ROTEIRO-APRESENTACAO.md): preparação das duas máquinas, plano B e o roteiro das demonstrações das duas atividades.
+- [docs/entrega/evidencias.html](docs/entrega/evidencias.html): modelo do PDF de evidências da Atividade 2 (4 páginas). Salve os prints em `docs/entrega/prints/` com os nomes indicados no arquivo, abra no Chrome e use **Salvar como PDF**.

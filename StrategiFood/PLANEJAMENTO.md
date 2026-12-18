@@ -265,10 +265,11 @@ A etapa 3 depende da 2 só pelas tabelas. Depois disso, SOAP (3 a 5) e gateway (
 
 SOAP foi adequado ao serviço financeiro porque recibo e extrato pedem um contrato rígido e tipado: o WSDL fixa os campos, os tipos decimais e as falhas possíveis, e um consumidor em outra linguagem (Java) gera o cliente a partir dele sem combinar formato à parte. Cardápio e pedidos ficaram em REST porque são consumidos pelo navegador e se beneficiam de JSON e HATEOAS.
 
-Dificuldade técnica: a preencher durante o desenvolvimento.
+Dificuldade técnica: o primeiro WSDL gerado pelo Spyne declarava os campos de resposta como opcionais e anuláveis, e o wsimport gerava getters `JAXBElement` no Java. Os campos foram declarados obrigatórios (`minOccurs="1"`, `nillable="false"`). Também foi preciso fixar o Python 3.11, porque o Spyne 2.14 não funciona no 3.13. Texto final em `docs/entrega/evidencias.html`.
 
 ## 8. Pontos em aberto
 
 - Nomes dos integrantes do grupo (vão no README e no PDF).
+- Os scripts `.bat` ainda não foram testados em Windows.
 - Se o GitHub será este repositório (`sistemas-distribuidos-2026`) ou um só para o StrategiFood. Um repositório próprio deixa a entrega mais limpa.
 - O formato de entrega da Atividade 2 cita "Projeto servidor Java", mas as regras aceitam Python com Spyne. Vale confirmar com o professor. Se não for aceito, só a `api-soap/` muda de linguagem.
