@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Cliente Java do serviço SOAP financeiro do StrategiFood (servidor em Python/Spyne).
+  As classes de acesso são geradas pelo wsimport a partir do WSDL do servidor,
+  na fase generate-sources: nenhum código de comunicação é escrito à mão.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.strategifood</groupId>
+    <artifactId>cliente-soap</artifactId>
+    <version>1.0.0</version>
+    <name>StrategiFood - cliente SOAP (Java)</name>
+
+    <properties>
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <jaxws.version>4.0.3</jaxws.version>
+    </properties>
+
+    <dependencies>
+        <!-- Implementação de referência do JAX-WS (Jakarta), necessária para executar o cliente gerado. -->
+        <dependency>
+            <groupId>com.sun.xml.ws</groupId>
+            <artifactId>jaxws-rt</artifactId>
+            <version>${jaxws.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- wsimport: lê o WSDL e gera as interfaces e os tipos (Recibo, Extrato...) em target/. -->
+            <plugin>
+                <groupId>com.sun.xml.ws</groupId>
+                <artifactId>jaxws-maven-plugin</artifactId>
+                <version>${jaxws.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>wsimport</goal>
+                        </goals>
+                        <configuration>
+                            <wsdlDirectory>${project.basedir}/../api-soap/wsdl</wsdlDirectory>
+                            <wsdlFiles>
+                                <wsdlFile>financeiro.wsdl</wsdlFile>
+                            </wsdlFiles>
+                            <!-- Em tempo de execução o contrato é lido do servidor publicado. -->
+                            <wsdlLocation>http://127.0.0.1:8002/ws/financeiro/?wsdl</wsdlLocation>
+                            <packageName>com.strategifood.financeiro</packageName>
+                            <extension>true</extension>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- mvn compile exec:java roda o roteiro de demonstração. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <mainClass>com.strategifood.cliente.Main</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -75,3 +75,15 @@ No SoapUI: **File → Import Project**, escolha o arquivo e rode a suíte `Finan
 ```
 
 A documentação do serviço, gerada pelo **Create Documentation** do SoapUI (botão direito na interface `FinanceiroService`), está em [docs/soapui/documentacao/FinanceiroService.html](docs/soapui/documentacao/FinanceiroService.html).
+
+## Cliente SOAP em Java
+
+O [cliente-soap/](cliente-soap/) consome o serviço SOAP (Python) a partir de Java. As classes de acesso são geradas pelo `wsimport` a partir de [api-soap/wsdl/financeiro.wsdl](api-soap/wsdl/financeiro.wsdl) durante o build. Requer Java 17 ou mais novo e Maven, e os serviços no ar.
+
+```bash
+cd cliente-soap
+mvn -q compile exec:java                      # extrato válido + 2 chamadas inválidas
+mvn -q compile exec:java -Dexec.args="5"      # também emite o recibo do pedido confirmado 5
+```
+
+Para ver os envelopes SOAP enviados e recebidos, acrescente `-Dcom.sun.xml.ws.transport.http.client.HttpTransportPipe.dump=true`.

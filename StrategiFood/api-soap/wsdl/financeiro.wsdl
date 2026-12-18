@@ -9,12 +9,12 @@
       </xs:simpleType>
       <xs:complexType name="Recibo">
         <xs:sequence>
-          <xs:element name="numero" type="xs:string" minOccurs="0" nillable="true"/>
-          <xs:element name="pedidoId" type="xs:integer" minOccurs="0" nillable="true"/>
-          <xs:element name="subtotal" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
-          <xs:element name="taxaServico" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
-          <xs:element name="total" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
-          <xs:element name="emitidoEm" type="xs:dateTime" minOccurs="0" nillable="true"/>
+          <xs:element name="numero" type="xs:string"/>
+          <xs:element name="pedidoId" type="xs:integer"/>
+          <xs:element name="subtotal" type="tns:Dinheiro"/>
+          <xs:element name="taxaServico" type="tns:Dinheiro"/>
+          <xs:element name="total" type="tns:Dinheiro"/>
+          <xs:element name="emitidoEm" type="xs:dateTime"/>
         </xs:sequence>
       </xs:complexType>
       <xs:complexType name="ReciboArray">
@@ -29,12 +29,12 @@
       </xs:simpleType>
       <xs:complexType name="Extrato">
         <xs:sequence>
-          <xs:element name="usuarioId" type="xs:integer" minOccurs="0" nillable="true"/>
-          <xs:element name="dataInicio" type="xs:date" minOccurs="0" nillable="true"/>
-          <xs:element name="dataFim" type="xs:date" minOccurs="0" nillable="true"/>
-          <xs:element name="quantidadePedidos" type="xs:integer" minOccurs="0" nillable="true"/>
-          <xs:element name="totalGasto" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
-          <xs:element name="recibos" type="tns:ReciboArray" minOccurs="0" nillable="true"/>
+          <xs:element name="usuarioId" type="xs:integer"/>
+          <xs:element name="dataInicio" type="xs:date"/>
+          <xs:element name="dataFim" type="xs:date"/>
+          <xs:element name="quantidadePedidos" type="xs:integer"/>
+          <xs:element name="totalGasto" type="tns:Dinheiro"/>
+          <xs:element name="recibos" type="tns:ReciboArray"/>
         </xs:sequence>
       </xs:complexType>
       <xs:complexType name="consultarExtrato">

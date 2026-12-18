@@ -28,30 +28,37 @@ CENTAVOS = Dec("0.01")
 # type_name e __namespace__ dão a esses tipos um nome próprio no XSD do WSDL, no namespace do serviço.
 IdObrigatorio = Integer(min_occurs=1, nillable=False, ge=1, type_name="IdPositivo", __namespace__=NS)
 DataObrigatoria = Date(min_occurs=1, nillable=False)
-Dinheiro = Decimal(fraction_digits=2, type_name="Dinheiro", __namespace__=NS)
+# Dinheiro só aparece na saída e sempre vem preenchido, por isso já nasce obrigatório.
+Dinheiro = Decimal(fraction_digits=2, min_occurs=1, nillable=False, type_name="Dinheiro", __namespace__=NS)
+
+
+def sempre(tipo):
+    """Campo de saída que sempre vem preenchido: minOccurs=1 e sem nillable no WSDL.
+    Sem isso, clientes gerados (ex.: wsimport) tratam cada campo como opcional e anulável."""
+    return tipo.customize(min_occurs=1, nillable=False)
 
 
 class Recibo(ComplexModel):
     __namespace__ = NS
     _type_info = [
-        ("numero", Unicode),
-        ("pedidoId", Integer),
+        ("numero", sempre(Unicode)),
+        ("pedidoId", sempre(Integer)),
         ("subtotal", Dinheiro),
         ("taxaServico", Dinheiro),
         ("total", Dinheiro),
-        ("emitidoEm", DateTime),
+        ("emitidoEm", sempre(DateTime)),
     ]
 
 
 class Extrato(ComplexModel):
     __namespace__ = NS
     _type_info = [
-        ("usuarioId", Integer),
-        ("dataInicio", Date),
-        ("dataFim", Date),
-        ("quantidadePedidos", Integer),
+        ("usuarioId", sempre(Integer)),
+        ("dataInicio", sempre(Date)),
+        ("dataFim", sempre(Date)),
+        ("quantidadePedidos", sempre(Integer)),
         ("totalGasto", Dinheiro),
-        ("recibos", Array(Recibo)),
+        ("recibos", sempre(Array(Recibo))),
     ]
 
 
