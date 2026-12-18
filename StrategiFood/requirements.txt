@@ -3,6 +3,7 @@ Django==5.2.20
 djangorestframework==3.18.3
 djangorestframework_simplejwt==5.5.1
 drf-spectacular==0.30.0
+drf-spectacular-sidecar==2026.10.1
 django-cors-headers==4.9.0
 requests==2.34.2
 zeep==5.0.0

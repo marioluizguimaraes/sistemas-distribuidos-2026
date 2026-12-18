@@ -229,6 +229,7 @@ StrategiFood/
 ├── frontend/                 index.html, css/, js/
 ├── docs/
 │   ├── soapui/               projeto SoapUI e documentação exportada
+│   ├── swagger/              openapi.yaml exportado do gateway
 │   └── evidencias.pdf        entrega da Atividade 2 (até 4 páginas)
 └── scripts/                  preparar-banco e subir-tudo (.sh e .bat)
 ```

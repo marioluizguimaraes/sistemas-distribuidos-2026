@@ -59,6 +59,25 @@ scripts\subir-tudo.bat         # Windows, abre uma janela por serviço
 
 Para conferir, abra `http://127.0.0.1:8000/api/docs/`.
 
+## API Gateway
+
+Documentação interativa (Swagger) em `http://<ip>:8000/api/docs/`. Faça login em `POST /api/auth/login/`, copie o `access` e use o botão **Authorize**. A especificação OpenAPI exportada está em [docs/swagger/openapi.yaml](docs/swagger/openapi.yaml).
+
+| Método | Rota | Encaminha para |
+|---|---|---|
+| GET | `/api/` | gateway (links HATEOAS, muda se estiver logado) |
+| POST | `/api/auth/login/` | gateway (token JWT de 2 horas) |
+| GET | `/api/pratos/` | api-rest |
+| GET, POST | `/api/pedidos/` | api-rest |
+| GET | `/api/pedidos/{id}/` | api-rest |
+| POST | `/api/pedidos/{id}/confirmar/` | api-rest e api-soap `emitirRecibo` |
+| POST | `/api/pedidos/{id}/cancelar/` | api-rest |
+| GET | `/api/extrato/?inicio=&fim=` | api-soap `consultarExtrato` |
+
+Toda resposta traz `_links` com as ações possíveis. No pedido, os links dependem do status: `CRIADO` tem `confirmar` e `cancelar`; `CONFIRMADO` tem `extrato`. Se o serviço SOAP estiver fora do ar na confirmação, aparece `emitir_recibo` para tentar de novo.
+
+Erros vêm sempre como `{"erro": "...", "codigo": "..."}`. Um SOAP Fault vira 400, 404 ou 409 com o código do Fault, e um serviço interno fora do ar vira 503.
+
 ## Testes do serviço SOAP (SoapUI)
 
 O projeto fica em [docs/soapui/StrategiFood-Financeiro-soapui-project.xml](docs/soapui/StrategiFood-Financeiro-soapui-project.xml). Com os serviços no ar, a suíte `Financeiro` roda:

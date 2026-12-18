@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "drf_spectacular",
+    "drf_spectacular_sidecar",
     "api",
 ]
 
@@ -70,6 +71,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "api.erros.tratar_erros",
+    # Respostas montadas à mão (dados das APIs internas) podem ter Decimal: sai como número.
+    "COERCE_DECIMAL_TO_STRING": False,
 }
 
 SIMPLE_JWT = {
@@ -81,6 +85,19 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "StrategiFood API Gateway",
     "DESCRIPTION": "Ponto único de acesso ao StrategiFood: cardápio, pedidos, recibo e extrato.",
     "VERSION": "1.0.0",
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SERVE_INCLUDE_SCHEMA": False,
+    # Arquivos do Swagger UI servidos pelo próprio gateway: funciona sem internet no laboratório.
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "SWAGGER_UI_SETTINGS": {"persistAuthorization": True},
+    "TAGS": [
+        {"name": "Início"},
+        {"name": "Autenticação", "description": "Faça login e use o botão Authorize com o token."},
+        {"name": "Cardápio"},
+        {"name": "Pedidos"},
+        {"name": "Financeiro", "description": "Repassado ao serviço SOAP (api-soap)."},
+    ],
 }
 
 # Endereços das APIs internas, que só escutam em 127.0.0.1.
