@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<con:soapui-project id="ff330090-3549-4276-943b-124f7f64f1bd" activeEnvironment="Default" name="StrategiFood - Financeiro SOAP" soapui-version="5.9.1" xmlns:con="http://eviware.com/soapui/config"><con:description>Testes do serviço SOAP financeiro do StrategiFood (emitirRecibo e consultarExtrato).</con:description><con:settings/><con:interface xsi:type="con:WsdlInterface" id="d61aa707-8d0a-45cb-bd2f-dc2f66fe9ccb" wsaVersion="NONE" name="FinanceiroService" type="wsdl" bindingName="{http://strategifood.com/financeiro}FinanceiroService" soapVersion="1_1" anonymous="optional" definition="http://127.0.0.1:8002/ws/financeiro/?wsdl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:settings/><con:definitionCache type="TEXT" rootPart="http://127.0.0.1:8002/ws/financeiro/?wsdl"><con:part><con:url>http://127.0.0.1:8002/ws/financeiro/?wsdl</con:url><con:content><![CDATA[<wsdl:definitions targetNamespace="http://strategifood.com/financeiro" name="FinanceiroService" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:plink="http://schemas.xmlsoap.org/ws/2003/05/partner-link/" xmlns:wsdlsoap11="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:wsdlsoap12="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap11enc="http://schemas.xmlsoap.org/soap/encoding/" xmlns:soap11env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap12env="http://www.w3.org/2003/05/soap-envelope" xmlns:soap12enc="http://www.w3.org/2003/05/soap-encoding" xmlns:wsa="http://schemas.xmlsoap.org/ws/2003/03/addressing" xmlns:xop="http://www.w3.org/2004/08/xop/include" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" xmlns:tns="http://strategifood.com/financeiro">
+  <wsdl:types>
+    <xs:schema targetNamespace="http://strategifood.com/financeiro" elementFormDefault="qualified">
+      <xs:simpleType name="Dinheiro">
+        <xs:restriction base="xs:decimal">
+          <xs:fractionDigits value="2"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:complexType name="Recibo">
+        <xs:sequence>
+          <xs:element name="numero" type="xs:string" minOccurs="0" nillable="true"/>
+          <xs:element name="pedidoId" type="xs:integer" minOccurs="0" nillable="true"/>
+          <xs:element name="subtotal" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
+          <xs:element name="taxaServico" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
+          <xs:element name="total" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
+          <xs:element name="emitidoEm" type="xs:dateTime" minOccurs="0" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="ReciboArray">
+        <xs:sequence>
+          <xs:element name="Recibo" type="tns:Recibo" minOccurs="0" maxOccurs="unbounded" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:simpleType name="IdPositivo">
+        <xs:restriction base="xs:integer">
+          <xs:minInclusive value="1"/>
+        </xs:restriction>
+      </xs:simpleType>
+      <xs:complexType name="Extrato">
+        <xs:sequence>
+          <xs:element name="usuarioId" type="xs:integer" minOccurs="0" nillable="true"/>
+          <xs:element name="dataInicio" type="xs:date" minOccurs="0" nillable="true"/>
+          <xs:element name="dataFim" type="xs:date" minOccurs="0" nillable="true"/>
+          <xs:element name="quantidadePedidos" type="xs:integer" minOccurs="0" nillable="true"/>
+          <xs:element name="totalGasto" type="tns:Dinheiro" minOccurs="0" nillable="true"/>
+          <xs:element name="recibos" type="tns:ReciboArray" minOccurs="0" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="consultarExtrato">
+        <xs:sequence>
+          <xs:element name="usuarioId" type="tns:IdPositivo"/>
+          <xs:element name="dataInicio" type="xs:date"/>
+          <xs:element name="dataFim" type="xs:date"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="emitirRecibo">
+        <xs:sequence>
+          <xs:element name="pedidoId" type="tns:IdPositivo"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="consultarExtratoResponse">
+        <xs:sequence>
+          <xs:element name="consultarExtratoResult" type="tns:Extrato" minOccurs="0" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:complexType name="emitirReciboResponse">
+        <xs:sequence>
+          <xs:element name="emitirReciboResult" type="tns:Recibo" minOccurs="0" nillable="true"/>
+        </xs:sequence>
+      </xs:complexType>
+      <xs:element name="Recibo" type="tns:Recibo"/>
+      <xs:element name="ReciboArray" type="tns:ReciboArray"/>
+      <xs:element name="Extrato" type="tns:Extrato"/>
+      <xs:element name="consultarExtrato" type="tns:consultarExtrato"/>
+      <xs:element name="emitirRecibo" type="tns:emitirRecibo"/>
+      <xs:element name="consultarExtratoResponse" type="tns:consultarExtratoResponse"/>
+      <xs:element name="emitirReciboResponse" type="tns:emitirReciboResponse"/>
+    </xs:schema>
+  </wsdl:types>
+  <wsdl:message name="emitirRecibo">
+    <wsdl:part name="emitirRecibo" element="tns:emitirRecibo"/>
+  </wsdl:message>
+  <wsdl:message name="emitirReciboResponse">
+    <wsdl:part name="emitirReciboResponse" element="tns:emitirReciboResponse"/>
+  </wsdl:message>
+  <wsdl:message name="consultarExtrato">
+    <wsdl:part name="consultarExtrato" element="tns:consultarExtrato"/>
+  </wsdl:message>
+  <wsdl:message name="consultarExtratoResponse">
+    <wsdl:part name="consultarExtratoResponse" element="tns:consultarExtratoResponse"/>
+  </wsdl:message>
+  <wsdl:service name="FinanceiroService">
+    <wsdl:port name="FinanceiroService" binding="tns:FinanceiroService">
+      <wsdlsoap11:address location="http://127.0.0.1:8002/ws/financeiro/"/>
+    </wsdl:port>
+  </wsdl:service>
+  <wsdl:portType name="FinanceiroService">
+    <wsdl:operation name="emitirRecibo" parameterOrder="emitirRecibo">
+      <wsdl:input name="emitirRecibo" message="tns:emitirRecibo"/>
+      <wsdl:output name="emitirReciboResponse" message="tns:emitirReciboResponse"/>
+    </wsdl:operation>
+    <wsdl:operation name="consultarExtrato" parameterOrder="consultarExtrato">
+      <wsdl:input name="consultarExtrato" message="tns:consultarExtrato"/>
+      <wsdl:output name="consultarExtratoResponse" message="tns:consultarExtratoResponse"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="FinanceiroService" type="tns:FinanceiroService">
+    <wsdlsoap11:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="emitirRecibo">
+      <wsdlsoap11:operation soapAction="emitirRecibo" style="document"/>
+      <wsdl:input name="emitirRecibo">
+        <wsdlsoap11:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="emitirReciboResponse">
+        <wsdlsoap11:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="consultarExtrato">
+      <wsdlsoap11:operation soapAction="consultarExtrato" style="document"/>
+      <wsdl:input name="consultarExtrato">
+        <wsdlsoap11:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="consultarExtratoResponse">
+        <wsdlsoap11:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+</wsdl:definitions>]]></con:content><con:type>http://schemas.xmlsoap.org/wsdl/</con:type></con:part></con:definitionCache><con:endpoints><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint></con:endpoints><con:operation id="c57631a4-ef45-4ef0-964a-8c7479253f2b" isOneWay="false" action="consultarExtrato" name="consultarExtrato" bindingOperationName="consultarExtrato" type="Request-Response" outputName="consultarExtratoResponse" inputName="consultarExtrato" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="bece92f6-2367-4522-a6f8-f42c2a2afc8f" name="Exemplo"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:consultarExtrato>
+         <fin:usuarioId>1</fin:usuarioId>
+         <fin:dataInicio>2026-12-01</fin:dataInicio>
+         <fin:dataFim>2026-12-31</fin:dataFim>
+      </fin:consultarExtrato>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:wsaConfig mustUnderstand="NONE" version="200508" action="consultarExtrato"/></con:call></con:operation><con:operation id="501a51e7-911b-43ce-9a6c-acbb6b69f4d0" isOneWay="false" action="emitirRecibo" name="emitirRecibo" bindingOperationName="emitirRecibo" type="Request-Response" outputName="emitirReciboResponse" inputName="emitirRecibo" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="8865d00f-aea6-4410-b998-da8511c7f584" name="Exemplo"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:emitirRecibo>
+         <fin:pedidoId>1</fin:pedidoId>
+      </fin:emitirRecibo>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:wsaConfig mustUnderstand="NONE" version="200508" action="emitirRecibo"/></con:call></con:operation></con:interface><con:testSuite id="5c350dcf-2d61-468a-b0c7-dc4755d56dfc" name="Financeiro"><con:settings/><con:runType>SEQUENTIAL</con:runType><con:testCase id="96376977-8f69-4ded-a2e6-ec81e405bf14" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="emitirRecibo" searchProperties="true"><con:description>Prepara pedidos na api-rest e testa a emissão de recibo, válida e inválida.</con:description><con:settings/><con:testStep type="groovy" name="Preparar pedidos (api-rest)" id="b07a444a-d64f-4b36-b2d0-4f070795e6ab"><con:settings/><con:config><script>// Cria dois pedidos novos para o usuário 1 (aluno) pela api-rest:
+// um confirmado (vai gerar recibo) e um só criado (deve ser recusado).
+// Assim o teste pode ser repetido quantas vezes quiser.
+import groovy.json.JsonSlurper
+import org.apache.http.client.methods.HttpPatch
+import org.apache.http.client.methods.HttpPost
+import org.apache.http.entity.ContentType
+import org.apache.http.entity.StringEntity
+import org.apache.http.impl.client.HttpClients
+import org.apache.http.util.EntityUtils
+
+def base = context.expand('${#Project#apiRestUrl}')
+def http = HttpClients.createDefault()
+def chamar = { req, String json ->
+    req.entity = new StringEntity(json, ContentType.APPLICATION_JSON)
+    def resp = http.execute(req)
+    def texto = EntityUtils.toString(resp.entity, "UTF-8")
+    assert resp.statusLine.statusCode in [200, 201] : "api-rest respondeu ${resp.statusLine}: ${texto}"
+    new JsonSlurper().parseText(texto)
+}
+def novoPedido = {
+    chamar(new HttpPost("${base}/pedidos/"),
+           '{"usuario_id": 1, "itens": [{"prato_id": 1, "quantidade": 2}, {"prato_id": 8, "quantidade": 1}]}').id
+}
+
+def confirmado = novoPedido()
+chamar(new HttpPatch("${base}/pedidos/${confirmado}/"), '{"status": "CONFIRMADO"}')
+def criado = novoPedido()
+http.close()
+
+testRunner.testCase.setPropertyValue("pedidoConfirmado", confirmado.toString())
+testRunner.testCase.setPropertyValue("pedidoCriado", criado.toString())
+log.info "Pedidos preparados: confirmado=${confirmado}, criado=${criado}"
+</script></con:config></con:testStep><con:testStep type="request" id="20d46dcf-6088-4d49-8c93-18697cc4b876" name="Válido - pedido confirmado"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>FinanceiroService</con:interface><con:operation>emitirRecibo</con:operation><con:request name="Válido - pedido confirmado" id="80e77548-9dc0-44d5-9d43-1c46284ff1e4"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:emitirRecibo>
+         <fin:pedidoId>${#TestCase#pedidoConfirmado}</fin:pedidoId>
+      </fin:emitirRecibo>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="dd11fe59-72a2-40b0-989e-135004cf9c53" name="SOAP Response"/><con:assertion type="Schema Compliance" id="10d3163d-4622-4396-8739-06525c52e142" name="Schema Compliance"><con:configuration/></con:assertion><con:assertion type="SOAP Fault Assertion" id="32ff7159-b5ee-4129-8069-6a3cbd063098" name="Not SOAP Fault"/><con:assertion type="Simple Contains" id="0417c9ea-ea50-42f7-bceb-10fabb9ccf9b" name="Contém SF-"><con:configuration><token>SF-</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx></con:configuration></con:assertion><con:wsaConfig action="emitirRecibo"/></con:request></con:config></con:testStep><con:testStep type="request" id="31d9be43-669a-4fd2-b1b1-cb44db53a213" name="Inválido - recibo já emitido"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>FinanceiroService</con:interface><con:operation>emitirRecibo</con:operation><con:request name="Inválido - recibo já emitido" id="95c28839-d290-4925-a0f1-07265e408b00"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:emitirRecibo>
+         <fin:pedidoId>${#TestCase#pedidoConfirmado}</fin:pedidoId>
+      </fin:emitirRecibo>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="dc7addbf-6ee7-4b0c-a003-09e2639dd02d" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="ff68c760-49ef-4668-aa8c-d9321da65968" name="SOAP Fault"/><con:assertion type="Simple Contains" id="de11fd88-0b6f-45a4-8744-9b3f7ca4d7a5" name="Contém Client.ReciboJaEmitido"><con:configuration><token>Client.ReciboJaEmitido</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx></con:configuration></con:assertion><con:wsaConfig action="emitirRecibo"/></con:request></con:config></con:testStep><con:testStep type="request" id="4346348d-df3b-4ddd-bacc-4010b32cf671" name="Inválido - pedido não confirmado"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>FinanceiroService</con:interface><con:operation>emitirRecibo</con:operation><con:request name="Inválido - pedido não confirmado" id="a43af323-19a1-4c7b-aa54-63e8da76a647"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:emitirRecibo>
+         <fin:pedidoId>${#TestCase#pedidoCriado}</fin:pedidoId>
+      </fin:emitirRecibo>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="981df89e-f9bb-43c9-82f3-f7105f3cc127" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="a916ff9b-6d37-405e-9198-2383ea0f8a8c" name="SOAP Fault"/><con:assertion type="Simple Contains" id="1ef50c7b-4d0b-4e58-bb1c-192eaabe83c1" name="Contém Client.PedidoNaoConfirmado"><con:configuration><token>Client.PedidoNaoConfirmado</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx></con:configuration></con:assertion><con:wsaConfig action="emitirRecibo"/></con:request></con:config></con:testStep><con:testStep type="request" id="899de679-c808-4dce-ae42-3c9b42bcc658" name="Inválido - pedido inexistente"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>FinanceiroService</con:interface><con:operation>emitirRecibo</con:operation><con:request name="Inválido - pedido inexistente" id="0c08b3c4-fec2-4415-810b-0123b83a4df6"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:emitirRecibo>
+         <fin:pedidoId>999999</fin:pedidoId>
+      </fin:emitirRecibo>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="abc3cbfc-7814-4c22-a38b-28af79ec6e07" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="1fbffd3d-53e5-450a-9ff2-c536f9f85c87" name="SOAP Fault"/><con:assertion type="Simple Contains" id="f7beee55-d78e-422d-9199-39902ee01cc0" name="Contém Client.PedidoNaoEncontrado"><con:configuration><token>Client.PedidoNaoEncontrado</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx></con:configuration></con:assertion><con:wsaConfig action="emitirRecibo"/></con:request></con:config></con:testStep><con:testStep type="request" id="59221aed-d652-4638-a403-0ebf30a899c8" name="Inválido - pedidoId não numérico"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>FinanceiroService</con:interface><con:operation>emitirRecibo</con:operation><con:request name="Inválido - pedidoId não numérico" id="d7952189-a7c4-4087-aa6d-7487aad977c3"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:emitirRecibo>
+         <fin:pedidoId>abc</fin:pedidoId>
+      </fin:emitirRecibo>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="49726bca-057c-4ed6-8c2f-11170ac4ea82" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="46446b64-f3ba-4a10-81c5-1545b128d9fa" name="SOAP Fault"/><con:assertion type="Simple Contains" id="2648ecf0-230b-4a6f-a396-4879e5cb72c0" name="Contém Client.SchemaValidationError"><con:configuration><token>Client.SchemaValidationError</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx></con:configuration></con:assertion><con:wsaConfig action="emitirRecibo"/></con:request></con:config></con:testStep><con:testStep type="request" id="fd304d3d-0956-444a-8824-efc126d91e59" name="Inválido - pedidoId ausente"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>FinanceiroService</con:interface><con:operation>emitirRecibo</con:operation><con:request name="Inválido - pedidoId ausente" id="c10a3811-1e88-4a79-8aa9-d67a6c445e36"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:emitirRecibo/>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="89cea7c6-98d5-4deb-95b5-56bb912dd945" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="3535dd4e-d783-4867-885b-3881dbb65dce" name="SOAP Fault"/><con:assertion type="Simple Contains" id="03bdee6f-6c59-4bf9-87ff-8d72f3c6be19" name="Contém Client.SchemaValidationError"><con:configuration><token>Client.SchemaValidationError</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx></con:configuration></con:assertion><con:wsaConfig action="emitirRecibo"/></con:request></con:config></con:testStep><con:properties><con:property><con:name>pedidoConfirmado</con:name><con:value/></con:property><con:property><con:name>pedidoCriado</con:name><con:value/></con:property></con:properties></con:testCase><con:testCase id="924cdec5-f035-4838-b3a4-bf1d1a683183" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="consultarExtrato" searchProperties="true"><con:description>Consulta o extrato do usuário 1 (aluno). Roda depois de emitirRecibo, que garante ao menos um recibo no mês.</con:description><con:settings/><con:testStep type="request" id="9e49c3e4-e9a9-4e3f-9f87-710fa89d8fa1" name="Válido - mês atual"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>FinanceiroService</con:interface><con:operation>consultarExtrato</con:operation><con:request name="Válido - mês atual" id="6f037d17-dd28-44d9-9108-b253f1a4a91b"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:consultarExtrato>
+         <fin:usuarioId>1</fin:usuarioId>
+         <fin:dataInicio>${=new java.text.SimpleDateFormat("yyyy-MM-01").format(new Date())}</fin:dataInicio>
+         <fin:dataFim>${=new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date())}</fin:dataFim>
+      </fin:consultarExtrato>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="17b10070-d20b-4bab-9d74-cea0046b797a" name="SOAP Response"/><con:assertion type="Schema Compliance" id="15dcf4f0-1c82-4355-9537-ae1a1fcb2617" name="Schema Compliance"><con:configuration/></con:assertion><con:assertion type="SOAP Fault Assertion" id="57539a36-e95e-41fe-aad5-f4fa7b0db131" name="Not SOAP Fault"/><con:assertion type="Simple Contains" id="3082ff6b-ac66-426c-b4ab-e62119797c58" name="Contém totalGasto"><con:configuration><token>totalGasto</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx></con:configuration></con:assertion><con:assertion type="XPath Match" id="9b378440-536e-4484-a195-34dcc442ffb3" name="Tem ao menos um recibo"><con:configuration><path>declare namespace tns='http://strategifood.com/financeiro';
+count(//tns:recibos/tns:Recibo) > 0</path><content>true</content><allowWildcards>false</allowWildcards><ignoreNamspaceDifferences>false</ignoreNamspaceDifferences><ignoreComments>false</ignoreComments></con:configuration></con:assertion><con:wsaConfig action="consultarExtrato"/></con:request></con:config></con:testStep><con:testStep type="request" id="0f4d4ddc-a71c-48d9-96d6-1e46586ae8e0" name="Inválido - período invertido"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>FinanceiroService</con:interface><con:operation>consultarExtrato</con:operation><con:request name="Inválido - período invertido" id="1b7ba220-a808-418e-86e2-8368b5c2a398"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:consultarExtrato>
+         <fin:usuarioId>1</fin:usuarioId>
+         <fin:dataInicio>2026-12-31</fin:dataInicio>
+         <fin:dataFim>2026-12-01</fin:dataFim>
+      </fin:consultarExtrato>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="900bdb55-3ba0-47e3-b0ea-c02dc0f094a7" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="e6720548-9d76-4ac6-a3e2-1c47065eb308" name="SOAP Fault"/><con:assertion type="Simple Contains" id="3fd76707-6ece-4964-b3fb-0d9e95ddee66" name="Contém Client.PeriodoInvalido"><con:configuration><token>Client.PeriodoInvalido</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx></con:configuration></con:assertion><con:wsaConfig action="consultarExtrato"/></con:request></con:config></con:testStep><con:testStep type="request" id="f80c7835-14b4-439f-99f6-0a4a4aaa3d72" name="Inválido - data fora do formato"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>FinanceiroService</con:interface><con:operation>consultarExtrato</con:operation><con:request name="Inválido - data fora do formato" id="96b9dc6e-4eec-42f6-ad8f-1a879c9e277a"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:consultarExtrato>
+         <fin:usuarioId>1</fin:usuarioId>
+         <fin:dataInicio>17/12/2026</fin:dataInicio>
+         <fin:dataFim>${=new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date())}</fin:dataFim>
+      </fin:consultarExtrato>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="f73f1c92-5cf4-4ba6-b3c5-621d5fc29b22" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="630212f9-2ece-4789-bc66-3f244784b701" name="SOAP Fault"/><con:assertion type="Simple Contains" id="8d723d63-521b-4adf-bea5-ad391389870a" name="Contém Client.SchemaValidationError"><con:configuration><token>Client.SchemaValidationError</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx></con:configuration></con:assertion><con:wsaConfig action="consultarExtrato"/></con:request></con:config></con:testStep><con:testStep type="request" id="d66eceff-6211-45d1-b9fe-96180c3a23b7" name="Inválido - usuarioId zero"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>FinanceiroService</con:interface><con:operation>consultarExtrato</con:operation><con:request name="Inválido - usuarioId zero" id="7d4b3e2e-604f-4061-86ed-0336b674f0d3"><con:settings/><con:encoding>UTF-8</con:encoding><con:endpoint>http://127.0.0.1:8002/ws/financeiro/</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:fin="http://strategifood.com/financeiro">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <fin:consultarExtrato>
+         <fin:usuarioId>0</fin:usuarioId>
+         <fin:dataInicio>${=new java.text.SimpleDateFormat("yyyy-MM-01").format(new Date())}</fin:dataInicio>
+         <fin:dataFim>${=new java.text.SimpleDateFormat("yyyy-MM-dd").format(new Date())}</fin:dataFim>
+      </fin:consultarExtrato>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="cf03d278-ccea-4dd5-8d03-799f81e1a631" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="4380dc4b-e1c5-4fe1-9961-b63b801c6642" name="SOAP Fault"/><con:assertion type="Simple Contains" id="7c338834-6e23-4407-b050-36debe72fb50" name="Contém Client.SchemaValidationError"><con:configuration><token>Client.SchemaValidationError</token><ignoreCase>false</ignoreCase><useRegEx>false</useRegEx></con:configuration></con:assertion><con:wsaConfig action="consultarExtrato"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:properties/></con:testSuite><con:properties><con:property><con:name>apiRestUrl</con:name><con:value>http://127.0.0.1:8001</con:value></con:property></con:properties><con:wssContainer/><con:oAuth2ProfileContainer/><con:oAuth1ProfileContainer/></con:soapui-project>

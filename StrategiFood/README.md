@@ -58,3 +58,20 @@ scripts\subir-tudo.bat         # Windows, abre uma janela por serviço
 ```
 
 Para conferir, abra `http://127.0.0.1:8000/api/docs/`.
+
+## Testes do serviço SOAP (SoapUI)
+
+O projeto fica em [docs/soapui/StrategiFood-Financeiro-soapui-project.xml](docs/soapui/StrategiFood-Financeiro-soapui-project.xml). Com os serviços no ar, a suíte `Financeiro` roda:
+
+- **emitirRecibo:** um passo em Groovy cria dois pedidos novos pela api-rest, depois vêm 1 chamada válida e 5 inválidas (recibo repetido, pedido não confirmado, pedido inexistente, id não numérico, id ausente);
+- **consultarExtrato:** 1 chamada válida (mês atual do usuário `aluno`) e 3 inválidas (período invertido, data fora do formato, id zero).
+
+As chamadas válidas são checadas contra o WSDL (Schema Compliance). As inválidas conferem o `faultcode` esperado. Como os pedidos são criados na hora, a suíte pode ser repetida sem preparar o banco de novo.
+
+No SoapUI: **File → Import Project**, escolha o arquivo e rode a suíte `Financeiro`. Pelo terminal:
+
+```bash
+/Applications/SoapUI-5.9.1.app/Contents/java/app/bin/testrunner.sh -r docs/soapui/StrategiFood-Financeiro-soapui-project.xml
+```
+
+A documentação do serviço, gerada pelo **Create Documentation** do SoapUI (botão direito na interface `FinanceiroService`), está em [docs/soapui/documentacao/FinanceiroService.html](docs/soapui/documentacao/FinanceiroService.html).
