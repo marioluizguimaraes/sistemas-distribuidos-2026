@@ -37,6 +37,19 @@ py -3.11 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
 
+## Preparar o banco
+
+Cria as tabelas, os usuários de teste e o cardápio. Pode ser rodado mais de uma vez sem duplicar nada.
+
+```bash
+./scripts/preparar-banco.sh    # macOS ou Linux
+scripts\preparar-banco.bat     # Windows
+```
+
+Usuários de teste: `aluno` e `professor`, os dois com a senha `strategi123`.
+
+Para começar do zero, apague `database/strategifood.sqlite3` e rode o script de novo.
+
 ## Subir os serviços
 
 ```bash
